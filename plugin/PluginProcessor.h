@@ -7,7 +7,7 @@
 
 #include "pathogen/Engine.h"
 
-class PathogenProcessor final : public juce::AudioProcessor {
+class PathogenProcessor final : public juce::AudioProcessor, private juce::Timer {
 public:
     PathogenProcessor();
 
@@ -39,11 +39,15 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void syncParams();
     void handleMidi(const juce::MidiMessage& m);
+    void timerCallback() override; // polls the Mutate button on the message thread
+    void setParamValue(int id, int value);
 
     juce::AudioProcessorValueTreeState apvts;
     std::array<std::atomic<float>*, pathogen::kNumParams> raw{};
     pathogen::Engine engine;
     int currentProgram = 0;
+    std::atomic<float>* mutateButton = nullptr;
+    uint32_t mutateSeed = 0x51ED270Bu;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PathogenProcessor)
 };

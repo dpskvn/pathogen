@@ -7,6 +7,7 @@
 
 #include <cstdint>
 
+#include "pathogen/Effects.h"
 #include "pathogen/Params.h"
 #include "pathogen/Voice.h"
 
@@ -22,9 +23,15 @@ public:
     void setPolyphony(int voices); // 1..kMaxVoices
     int polyphony() const { return polyphony_; }
 
+    // Parameters as the user set them (what is saved and shown). With Infect
+    // above zero the engine plays a blend of these and the target preset.
     void setParam(int id, int value);
-    int getParam(int id) const { return params_[id]; }
+    int getParam(int id) const { return base_[id]; }
+    int effectiveParam(int id) const { return params_[id]; } // after Infect
     void resetToDefaults();
+
+    // Randomizes the patch by the Mutation Depth parameter.
+    void mutate();
 
     // MIDI-level input. With the arpeggiator on, notes feed the arp instead
     // of the voices directly.
@@ -49,6 +56,8 @@ public:
 private:
     void controlTick();
     void updateShared();
+    void applyEffective(int id);
+    void refreshEffective();
 
     // Voice layer (below the arpeggiator)
     void voiceNoteOn(int note, float vel);
@@ -67,8 +76,16 @@ private:
     void arpNoteOff(int note);
 
     float sampleRate_ = 44100.f;
-    int params_[kNumParams];
-    float smooth_[kNumParams];
+    int base_[kNumParams];      // user values
+    int params_[kNumParams];    // effective values (after Infect), for discrete reads
+    float target_[kNumParams];  // effective values as floats (Infect blends finely)
+    float smooth_[kNumParams];  // smoothed toward target_
+    int infectVals_[kNumParams]; // values of the Infect target preset
+    int infectLoaded_ = -1;
+    uint32_t mutateSeed_ = 0x9E3779B9u;
+
+    Chorus chorus_;
+    PingPongDelay delay_;
     bool dirty_ = true;
 
     VoiceShared shared_;

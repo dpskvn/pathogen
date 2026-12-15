@@ -18,6 +18,7 @@ static const char* const kOptModDst[]    = {"Off", "Ptch", "Osc2", "Shp1", "Shp2
                                             "Cut", "Res",  "Cut2", "Drv",  "Nois", "Amp", "Pan", "LRt1"};
 static const char* const kOptArpMode[]   = {"Off", "Up", "Down", "UpDn", "Rand", "Ord"};
 static const char* const kOptArpRate[]   = {"1/4", "1/8", "1/8T", "1/16", "16T", "1/32"};
+static const char* const kOptDelayTime[] = {"1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2"};
 
 const ParamInfo kParamInfo[kNumParams] = {
 #define PATHOGEN_X_INFO(id, key, name, shortName, mn, mx, df, kind, opts, unit) \

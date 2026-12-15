@@ -36,6 +36,10 @@ const host_api_v1_t* g_host = nullptr;
 // Knob pages for the Move (128x64 display, 8 knobs per page).
 
 constexpr int kNone = -1;
+constexpr int kMutateKnob = -2; // the "mutate" trigger, which is not an engine parameter
+const char* const kMutateOptions[] = {"-", "Go!"};
+
+const char* knobKey(int k) { return k == kMutateKnob ? "mutate" : kParamInfo[k].key; }
 
 struct Level {
     const char* id;
@@ -58,6 +62,8 @@ const Level kLevels[] = {
      {Mod1Src, Mod1Dst, Mod1Amt, kNone, Mod2Src, Mod2Dst, Mod2Amt, kNone, Mod3Src, Mod3Dst, Mod3Amt, kNone, kNone,
       kNone, kNone, kNone}},
     {"arp", "Arpeggiator", {ArpMode, ArpRate, ArpOctaves, ArpHold, ArpGate, ArpSwing, kNone, kNone}},
+    {"fx", "Effects", {ChorusMix, ChorusRate, ChorusDepth, kNone, DelayMix, DelayTime, DelayFeedback, DelayTone}},
+    {"infect", "Infection", {InfectTarget, Infect, kNone, kNone, MutateDepth, kMutateKnob, kNone, kNone}},
     {"global", "Global", {VoiceMode, Unison, UnisonDetune, Glide, BendRange, PanSpread, Volume, kNone}},
 };
 constexpr int kNumLevels = (int)(sizeof(kLevels) / sizeof(kLevels[0]));
@@ -98,6 +104,10 @@ int writeChainParams(char* buf, int cap) {
             o.put("}");
         }
     }
+    // Mutate: a trigger (click fires it, never turned by a knob).
+    o.put(",{\"key\":\"mutate\",\"name\":\"Mutate\",\"short_name\":\"Mutate\",\"type\":\"enum\","
+          "\"options\":[\"%s\",\"%s\"],\"access\":\"write\"}",
+          kMutateOptions[0], kMutateOptions[1]);
     o.put("]");
     return o.result();
 }
@@ -115,13 +125,13 @@ int writeUiHierarchy(char* buf, int cap) {
         while (last >= 0 && lv.knobs[last] == kNone) --last; // trailing nulls are dropped
         for (int k = 0; k <= last; ++k) {
             if (lv.knobs[k] == kNone) o.put("%snull", k ? "," : "");
-            else o.put("%s\"%s\"", k ? "," : "", kParamInfo[lv.knobs[k]].key);
+            else o.put("%s\"%s\"", k ? "," : "", knobKey(lv.knobs[k]));
         }
         o.put("],\"params\":[");
         bool first = true;
         for (int k = 0; k <= last; ++k) {
             if (lv.knobs[k] == kNone) continue;
-            o.put("%s\"%s\"", first ? "" : ",", kParamInfo[lv.knobs[k]].key);
+            o.put("%s\"%s\"", first ? "" : ",", knobKey(lv.knobs[k]));
             first = false;
         }
         if (l == 0) // the root page links to every other page
@@ -224,6 +234,11 @@ void setParam(void* instance, const char* key, const char* val) {
         }
         return;
     }
+    if (strcmp(key, "mutate") == 0) {
+        // Fires on the "Go!" option (by name or index); "-" / "0" do nothing.
+        if (strcasecmp(val, kMutateOptions[1]) == 0 || strcmp(val, "1") == 0) inst->engine.mutate();
+        return;
+    }
     if (strcmp(key, "all_notes_off") == 0) {
         inst->engine.allNotesOff();
         return;
@@ -251,6 +266,10 @@ int getParam(void* instance, const char* key, char* buf, int bufLen) {
     }
     if (strcmp(key, "chain_params") == 0) return writeChainParams(buf, bufLen);
     if (strcmp(key, "ui_hierarchy") == 0) return writeUiHierarchy(buf, bufLen);
+    if (strcmp(key, "mutate") == 0) {
+        const int w = snprintf(buf, (size_t)bufLen, "%s", kMutateOptions[0]);
+        return w < bufLen ? w : -1;
+    }
     if (strcmp(key, "name") == 0) {
         const int w = snprintf(buf, (size_t)bufLen, "Pathogen");
         return w < bufLen ? w : -1;

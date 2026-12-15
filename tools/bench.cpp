@@ -16,6 +16,7 @@
 
 #include "pathogen/DspUtil.h"
 #include "pathogen/Engine.h"
+#include "pathogen/Mutate.h"
 #include "pathogen/Presets.h"
 
 using namespace pathogen;
@@ -57,6 +58,10 @@ void heavyPatch(Engine& e) {
     e.setParam(Mod3Src, kSrcRandom);
     e.setParam(Mod3Dst, kDstPan);
     e.setParam(Mod3Amt, 40);
+    // v0.4: both effects on
+    e.setParam(ChorusMix, 60);
+    e.setParam(DelayMix, 50);
+    e.setParam(DelayFeedback, 80);
 }
 
 int runBench(int voices, double seconds) {
@@ -275,6 +280,52 @@ int runPresetTour(const char* path) {
     return 0;
 }
 
+// Demo of the "fun" controls: an Infect sweep, then a chain of mutations.
+int runFunDemo(const char* path) {
+    Engine e;
+    e.prepare(kSr);
+    e.setPolyphony(12);
+    std::vector<int16_t> pcm;
+    float L[kBlock], R[kBlock];
+    auto render = [&](double seconds) {
+        const int blocks = (int)(seconds * kSr / kBlock);
+        for (int b = 0; b < blocks; ++b) {
+            e.process(L, R, kBlock);
+            for (int i = 0; i < kBlock; ++i) {
+                pcm.push_back((int16_t)(clampf(L[i], -1.f, 1.f) * 32767.f));
+                pcm.push_back((int16_t)(clampf(R[i], -1.f, 1.f) * 32767.f));
+            }
+        }
+    };
+    const int chord[4] = {48, 55, 60, 63};
+
+    // 1) Virulent Pad infected by Acid Infection, swept up and back over 8 s.
+    applyPreset(e, findPreset("Virulent Pad"));
+    e.setParam(InfectTarget, findPreset("Acid Infection"));
+    for (int k : chord) e.noteOn(k, 100);
+    for (int step = 0; step <= 64; ++step) {
+        e.setParam(Infect, step <= 32 ? step * 4 : (64 - step) * 4);
+        render(0.125);
+    }
+    for (int k : chord) e.noteOff(k);
+    render(1.5);
+
+    // 2) Eight mutations of Classic Brass, 1.5 s each.
+    applyPreset(e, findPreset("Classic Brass"));
+    e.setParam(MutateDepth, 70);
+    for (int m = 0; m < 8; ++m) {
+        if (m > 0) e.mutate();
+        for (int k : chord) e.noteOn(k, 100);
+        render(1.0);
+        for (int k : chord) e.noteOff(k);
+        render(0.5);
+    }
+    render(1.0);
+    writeWav(path, pcm);
+    std::printf("wrote %s (%.1f s)\n", path, pcm.size() / 2.0 / kSr);
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -286,6 +337,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
         else if (!std::strcmp(argv[i], "--presets") && i + 1 < argc) return runPresetTour(argv[++i]);
+        else if (!std::strcmp(argv[i], "--fun") && i + 1 < argc) return runFunDemo(argv[++i]);
         else {
             std::fprintf(stderr, "usage: %s [--voices N] [--seconds S] [--wav out.wav] [--presets out.wav]\n", argv[0]);
             return 2;

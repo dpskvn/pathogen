@@ -3,6 +3,9 @@
 #include <cmath>
 #include <cstring>
 
+#include "pathogen/Mutate.h"
+#include "pathogen/Presets.h"
+
 namespace pathogen {
 
 namespace {
@@ -12,6 +15,8 @@ constexpr float kPanSides[Engine::kMaxVoices] = {-1.f,   1.f,    -0.5f,  0.5f,  
                                                  -0.65f, 0.65f,  -0.15f, 0.15f};
 constexpr float kSmoothCoeff = 0.15f; // per control tick (~2.4 ms time constant at 44.1 kHz)
 constexpr int kArpStepsPerBeat[6] = {1, 2, 3, 4, 6, 8}; // 1/4 1/8 1/8T 1/16 1/16T 1/32
+constexpr float kDelayBeats[7] = {0.25f, 1.f / 3.f, 0.5f, 0.75f, 1.f, 1.5f, 2.f};
+constexpr float kDelayMaxSeconds = 2.f;
 
 // Full-scale mod matrix amount, in each destination's own units.
 constexpr float kModRange[kNumModDst] = {
@@ -47,7 +52,9 @@ void Engine::prepare(float sampleRate) {
     dcCoeff_ = 1.f - 2.f * kPi * 8.f / sampleRate_; // ~8 Hz high-pass
     dcXL_ = dcYL_ = dcXR_ = dcYR_ = 0.f;
     for (int i = 0; i < kMaxVoices; ++i) voices_[i].prepare(0x1234567u * (uint32_t)(i + 1), kPanSides[i]);
-    for (int i = 0; i < kNumParams; ++i) smooth_[i] = (float)params_[i];
+    for (int i = 0; i < kNumParams; ++i) smooth_[i] = target_[i];
+    chorus_.prepare(sampleRate_);
+    delay_.prepare(sampleRate_, kDelayMaxSeconds);
     stackSize_ = 0;
     ctlCountdown_ = 0;
     arpHeldCount_ = arpKeysDown_ = arpPatternLen_ = 0;
@@ -66,20 +73,60 @@ void Engine::setPolyphony(int voices) {
 
 void Engine::resetToDefaults() {
     for (int i = 0; i < kNumParams; ++i) {
-        params_[i] = kParamInfo[i].def;
-        smooth_[i] = (float)params_[i];
+        base_[i] = params_[i] = kParamInfo[i].def;
+        target_[i] = smooth_[i] = (float)params_[i];
     }
+    infectLoaded_ = -1;
+    refreshEffective();
     dirty_ = true;
 }
 
 void Engine::setParam(int id, int value) {
     if (id < 0 || id >= kNumParams) return;
     value = clampParam(id, value);
+    if (base_[id] == value) return;
+    base_[id] = value;
+    if (id == InfectTarget || id == Infect) refreshEffective();
+    else applyEffective(id);
+}
+
+void Engine::mutate() {
+    int v[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) v[i] = base_[i];
+    mutateValues(v, base_[MutateDepth], mutateSeed_);
+    for (int i = 0; i < kNumParams; ++i) setParam(i, v[i]);
+}
+
+void Engine::refreshEffective() {
+    if (infectLoaded_ != base_[InfectTarget]) {
+        presetValues(base_[InfectTarget], infectVals_); // a table lookup, no allocation
+        infectLoaded_ = base_[InfectTarget];
+    }
+    for (int i = 0; i < kNumParams; ++i) applyEffective(i);
+}
+
+// Computes the effective value of one parameter (base blended toward the
+// Infect target) and applies side effects when it changes.
+void Engine::applyEffective(int id) {
+    const float t = base_[Infect] * (1.f / 127.f);
+    float f = (float)base_[id];
+    int value = base_[id];
+    if (t > 0.f && isMorphable(id)) {
+        const int b = infectVals_[id];
+        if (kParamInfo[id].kind == ParamKind::Continuous) {
+            f = f + ((float)b - f) * t;
+            value = (int)std::lround(f);
+        } else if (t >= 0.5f) {
+            value = b;
+            f = (float)b;
+        }
+    }
+    target_[id] = f;
+    if (kParamInfo[id].kind != ParamKind::Continuous) smooth_[id] = f;
+    dirty_ = true;
     if (params_[id] == value) return;
     const int old = params_[id];
     params_[id] = value;
-    if (kParamInfo[id].kind != ParamKind::Continuous) smooth_[id] = (float)value;
-    dirty_ = true;
 
     switch (id) {
     case VoiceMode:
@@ -200,7 +247,7 @@ void Engine::updateShared() {
 void Engine::controlTick() {
     // Smooth continuous parameters so knob steps never zipper.
     for (int i = 0; i < kNumParams; ++i) {
-        const float target = (float)params_[i];
+        const float target = target_[i];
         const float diff = target - smooth_[i];
         if (diff != 0.f) {
             if (std::fabs(diff) < 0.01f) smooth_[i] = target;
@@ -235,7 +282,7 @@ void Engine::process(float* L, float* R, int n) {
         ctlCountdown_ -= len;
     }
 
-    // DC blocker (sync and asymmetric waves carry DC), then soft clip.
+    // DC blocker (sync and asymmetric waves carry DC) and master gain.
     const float g = masterGain_, r = dcCoeff_;
     float xl = dcXL_, yl = dcYL_, xr = dcXR_, yr = dcYR_;
     for (int i = 0; i < n; ++i) {
@@ -243,10 +290,25 @@ void Engine::process(float* L, float* R, int n) {
         xl = L[i];
         yr = R[i] - xr + r * yr;
         xr = R[i];
-        L[i] = fastTanh(yl * g);
-        R[i] = fastTanh(yr * g);
+        L[i] = yl * g;
+        R[i] = yr * g;
     }
     dcXL_ = xl; dcYL_ = yl; dcXR_ = xr; dcYR_ = yr;
+
+    // Effects
+    const float* v = smooth_;
+    chorus_.process(L, R, n, 0.05f * std::pow(100.f, v[ChorusRate] * (1.f / 127.f)), v[ChorusDepth] * (1.f / 127.f),
+                    v[ChorusMix] * (1.f / 127.f));
+    const float delaySamples = kDelayBeats[params_[DelayTime]] * 60.f / tempo_ * sampleRate_;
+    const float toneHz = 500.f * std::pow(36.f, v[DelayTone] * (1.f / 127.f));
+    delay_.process(L, R, n, delaySamples, v[DelayFeedback] * (0.95f / 127.f),
+                   1.f - std::exp(-2.f * kPi * toneHz / sampleRate_), v[DelayMix] * (0.7f / 127.f));
+
+    // Soft clip
+    for (int i = 0; i < n; ++i) {
+        L[i] = fastTanh(L[i]);
+        R[i] = fastTanh(R[i]);
+    }
 }
 
 int Engine::activeVoices() const {
@@ -312,6 +374,8 @@ void Engine::allNotesOff() {
 }
 
 void Engine::allSoundOff() {
+    // The delay tail is left to ring out: clearing a 1 MB buffer here would be
+    // unbounded work on the audio thread.
     arpStop();
     arpHeldCount_ = arpKeysDown_ = arpPatternLen_ = 0;
     stackSize_ = 0;

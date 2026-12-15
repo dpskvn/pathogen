@@ -13,6 +13,9 @@
 
 namespace pathogen {
 
+// Number of factory presets (checked against Presets.cpp at compile time).
+#define PATHOGEN_NUM_PRESETS 21
+
 enum class ParamKind : uint8_t {
     Continuous, // smoothed numeric value
     Stepped,    // numeric, applied immediately (semitones, bend range)
@@ -90,6 +93,18 @@ enum class ParamKind : uint8_t {
     X(ArpGate,      "arp_gate",     "Arp Gate",        "Gate",   0,   127, 90,  Continuous, nullptr,       nullptr) \
     X(ArpSwing,     "arp_swing",    "Arp Swing",       "Swing",  0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(ArpHold,      "arp_hold",     "Arp Hold",        "Hold",   0,   1,   0,   Choice,     kOptOffOn,     nullptr) \
+    /* ---- Effects ---- */                                                                         \
+    X(ChorusMix,    "chorus_mix",   "Chorus Mix",      "Chor",   0,   127, 0,   Continuous, nullptr,       nullptr) \
+    X(ChorusRate,   "chorus_rate",  "Chorus Rate",     "Rate",   0,   127, 40,  Continuous, nullptr,       nullptr) \
+    X(ChorusDepth,  "chorus_depth", "Chorus Depth",    "Depth",  0,   127, 64,  Continuous, nullptr,       nullptr) \
+    X(DelayMix,     "delay_mix",    "Delay Mix",       "Delay",  0,   127, 0,   Continuous, nullptr,       nullptr) \
+    X(DelayTime,    "delay_time",   "Delay Time",      "Time",   0,   6,   2,   Choice,     kOptDelayTime, nullptr) \
+    X(DelayFeedback,"delay_fb",     "Delay Feedback",  "Fdbk",   0,   127, 50,  Continuous, nullptr,       nullptr) \
+    X(DelayTone,    "delay_tone",   "Delay Tone",      "Tone",   0,   127, 80,  Continuous, nullptr,       nullptr) \
+    /* ---- Infection: morph toward a preset, mutation ---- */                                      \
+    X(InfectTarget, "infect_target","Infect Strain",   "Strain", 0,   PATHOGEN_NUM_PRESETS - 1, 4, Choice, kOptPresetNames, nullptr) \
+    X(Infect,       "infect",       "Infection",       "Infect", 0,   127, 0,   Continuous, nullptr,       nullptr) \
+    X(MutateDepth,  "mutate_depth", "Mutation Depth",  "Depth",  0,   127, 40,  Stepped,    nullptr,       nullptr) \
     /* ---- Global ---- */                                                                          \
     X(VoiceMode,    "voice_mode",   "Voice Mode",      "Mode",   0,   2,   0,   Choice,     kOptVoiceMode, nullptr) \
     X(Unison,       "unison",       "Unison Voices",   "Uni",    1,   4,   1,   Stepped,    nullptr,       nullptr) \
@@ -119,6 +134,7 @@ struct ParamInfo {
 };
 
 extern const ParamInfo kParamInfo[kNumParams];
+extern const char* const kOptPresetNames[PATHOGEN_NUM_PRESETS]; // defined in Presets.cpp
 
 // Returns -1 if the key is unknown.
 int findParam(const char* key);

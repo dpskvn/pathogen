@@ -52,6 +52,28 @@
             ]
         },
         {
+            "title": "Infection",
+            "lines": [
+                "Strain: a preset",
+                "Infect: morphs your",
+                "sound toward it",
+                "0 = your own sound",
+                "Mutate: click to",
+                "randomize; Depth",
+                "sets how far"
+            ]
+        },
+        {
+            "title": "Effects",
+            "lines": [
+                "Chorus: mix/rate/",
+                "depth",
+                "Delay: ping-pong,",
+                "synced to tempo,",
+                "Tone darkens repeats"
+            ]
+        },
+        {
             "title": "Arpeggiator",
             "lines": [
                 "Follows Move tempo",

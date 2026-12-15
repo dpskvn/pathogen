@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "pathogen/Engine.h"
+#include "pathogen/Mutate.h"
 #include "pathogen/Presets.h"
 
 using namespace pathogen;
@@ -251,7 +252,115 @@ static void testPresets() {
     }
 }
 
+static double rmsOf(Engine& e, int blocks) {
+    double sum = 0;
+    for (int b = 0; b < blocks; ++b) {
+        e.process(L, R, 128);
+        for (int i = 0; i < 128; ++i) sum += (double)L[i] * L[i] + (double)R[i] * R[i];
+    }
+    return std::sqrt(sum / (blocks * 256.0));
+}
+
+static void testInfect() {
+    std::printf("infect (morph toward a preset)\n");
+    Engine e;
+    e.prepare(44100.f);
+    const int bell = findPreset("Glass Bell");
+    int bellVals[kNumParams];
+    presetValues(bell, bellVals);
+    e.setParam(InfectTarget, bell);
+    e.setParam(Infect, 127);
+    bool full = true;
+    for (int i = 0; i < kNumParams; ++i)
+        if (isMorphable(i) && e.effectiveParam(i) != bellVals[i]) full = false;
+    CHECK(full, "Infect 127 should play the target preset");
+    CHECK(e.getParam(Cutoff) == kParamInfo[Cutoff].def, "base values must not change");
+    e.setParam(Infect, 64);
+    const int mid = e.effectiveParam(Cutoff);
+    const int lo = kParamInfo[Cutoff].def < bellVals[Cutoff] ? kParamInfo[Cutoff].def : bellVals[Cutoff];
+    const int hi = kParamInfo[Cutoff].def < bellVals[Cutoff] ? bellVals[Cutoff] : kParamInfo[Cutoff].def;
+    CHECK(mid > lo && mid < hi, "Infect 64 should land between (%d..%d), got %d", lo, hi, mid);
+    e.setParam(Cutoff, 20); // editing while infected keeps working
+    e.setParam(Infect, 0);
+    bool back = true;
+    for (int i = 0; i < kNumParams; ++i)
+        if (e.effectiveParam(i) != e.getParam(i)) back = false;
+    CHECK(back && e.getParam(Cutoff) == 20, "Infect 0 should return to the user's own values");
+}
+
+static void testMutate() {
+    std::printf("mutate\n");
+    Engine e;
+    e.prepare(44100.f);
+    applyPreset(e, findPreset("Classic Brass"));
+    e.setParam(MutateDepth, 0);
+    int before[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) before[i] = e.getParam(i);
+    e.mutate();
+    bool same = true;
+    for (int i = 0; i < kNumParams; ++i) same = same && e.getParam(i) == before[i];
+    CHECK(same, "depth 0 must not change anything");
+
+    uint32_t seed = 99;
+    int silent = 0, changedTotal = 0;
+    const int trials = 200;
+    for (int t = 0; t < trials; ++t) {
+        int v[kNumParams];
+        presetValues(t % kNumPresets, v);
+        int orig[kNumParams];
+        for (int i = 0; i < kNumParams; ++i) orig[i] = v[i];
+        mutateValues(v, 127, seed);
+        for (int i = 0; i < kNumParams; ++i) changedTotal += v[i] != orig[i];
+        CHECK(v[Volume] == orig[Volume] && v[ArpMode] == orig[ArpMode] && v[VoiceMode] == orig[VoiceMode],
+              "performance params must not mutate");
+        Engine m;
+        m.prepare(44100.f);
+        for (int i = 0; i < kNumParams; ++i) m.setParam(i, v[i]);
+        m.noteOn(48, 100);
+        m.noteOn(60, 100);
+        const double r = rmsOf(m, 150);
+        CHECK(std::isfinite(r), "mutation %d not finite", t);
+        if (r < 0.01) ++silent;
+    }
+    std::printf("  %d/%d mutations quiet, %.1f params changed on average\n", silent, trials,
+                changedTotal / (double)trials);
+    CHECK(silent <= trials / 20, "too many quiet mutations: %d", silent);
+}
+
+static void testDelay() {
+    std::printf("delay timing\n");
+    Engine e;
+    e.prepare(44100.f);
+    e.setTempo(120.f);
+    e.setParam(DelayMix, 127);
+    e.setParam(DelayTime, 4); // 1/4 = 22050 samples at 120 BPM
+    e.setParam(DelayFeedback, 0);
+    e.setParam(AEnvDecay, 20);
+    e.setParam(AEnvSustain, 0);
+    e.setParam(AEnvRelease, 10);
+    run(e, 2048); // let smoothing settle
+    e.noteOn(60, 127);
+    std::vector<float> env;
+    for (int b = 0; b < 300; ++b) {
+        e.process(L, R, 128);
+        float m = 0;
+        for (int i = 0; i < 128; ++i) m = std::fmax(m, std::fabs(L[i]) + std::fabs(R[i]));
+        env.push_back(m);
+        if (b == 2) e.noteOff(60);
+    }
+    // Echo: the loudest block between 100 ms and 1 s after the note.
+    int best = 0;
+    for (int b = 35; b < 300; ++b)
+        if (env[(size_t)b] > env[(size_t)best] || best == 0) best = b;
+    const int echo = best * 128;
+    CHECK(std::abs(echo - 22050) < 600, "echo at %d samples, expected ~22050", echo);
+    CHECK(env[(size_t)best] > 0.05f, "echo too quiet (%f)", env[(size_t)best]);
+}
+
 int main() {
+    testInfect();
+    testMutate();
+    testDelay();
     testUnisonPoly();
     testUnisonMono();
     testArp();

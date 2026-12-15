@@ -17,7 +17,7 @@ tools/     pathogen-bench (CPU benchmark + demo WAV), move-harness (host simulat
 scripts/   aarch64 cross build (Docker/Podman), install + benchmark on the Move
 ```
 
-## Engine (v0.3)
+## Engine (v0.4)
 
 Per voice: 2 oscillators with a continuous shape morph (sine → triangle → saw → pulse,
 polyBLEP/BLAMP band-limited), PWM, osc 2 detune / semitone / FM from osc 1 / band-limited
@@ -35,9 +35,17 @@ Voices: poly / mono / legato with glide, unison up to 4 voices per note with det
 spread, and a tempo-synced arpeggiator (up, down, up-down, random, as played; 1–4 octaves,
 swing, gate, hold). The Move runs 12 voices, the plugin 16.
 
+Effects: stereo chorus and a tempo-synced ping-pong delay with a darkening, saturating feedback path.
+
+Fun controls:
+- **Infect** blends the sound toward any factory preset (the *strain*); at 0 you are back to your own
+  sound, because the saved values never change, only what is played.
+- **Mutate** randomizes the patch by *Mutation Depth*, leaving volume, voice mode, arp and effects alone
+  and keeping the result audible. On the Move it is a Schwung trigger; in the plugin, the "Mutate!" button.
+
 Envelopes, LFOs, the matrix, pitch and filter coefficients run at control rate (every 16 samples)
 with linear interpolation in between. On the Move (Cortex-A72) a voice costs about 19 µs per
-128-sample block with both filters and all matrix slots in use.
+128-sample block with both filters, all matrix slots and both effects in use.
 
 ## Factory presets
 
@@ -57,6 +65,7 @@ cmake -S . -B build/plugin -G Ninja && cmake --build build/plugin
 cmake -S . -B build/native -G Ninja -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build build/native
 ./build/native/pathogen-bench                      # CPU benchmark
 ./build/native/pathogen-bench --wav demo.wav       # render a demo
+./build/native/pathogen-bench --fun fun.wav        # Infect sweep + a chain of mutations
 ./build/native/move-harness build/native/move-native/dsp.so   # test the Move module API
 ./build/native/engine-tests        # unison, arp, routing, presets, randomized fuzz
 

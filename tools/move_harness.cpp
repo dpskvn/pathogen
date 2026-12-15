@@ -176,6 +176,19 @@ int main(int argc, char** argv) {
     api->get_param(inst, "preset_name", buf, sizeof buf);
     CHECK(strcmp(buf, "Acid Infection") == 0, "out-of-range preset changed name to %s", buf);
 
+    // Mutate trigger: "-"/"0" must do nothing, "Go!" mutates.
+    api->get_param(inst, "mutate", buf, sizeof buf);
+    CHECK(strcmp(buf, "-") == 0, "mutate should report \"-\", got %s", buf);
+    api->set_param(inst, "mutate_depth", "127");
+    api->get_param(inst, "state", buf, sizeof buf);
+    api->set_param(inst, "mutate", "0");
+    api->set_param(inst, "mutate", "-");
+    api->get_param(inst, "state", buf2, sizeof buf2);
+    CHECK(strcmp(buf, buf2) == 0, "mutate \"0\" or \"-\" changed the patch");
+    api->set_param(inst, "mutate", "Go!");
+    api->get_param(inst, "state", buf2, sizeof buf2);
+    CHECK(strcmp(buf, buf2) != 0, "mutate Go! did not change the patch");
+
     api->destroy_instance(inst2);
     api->destroy_instance(inst);
     dlclose(so);

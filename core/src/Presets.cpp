@@ -13,6 +13,7 @@ namespace {
 const PresetValue kInit[] = {{Volume, 100}};
 
 PRESET(kBrass){
+    {ChorusMix, 40},
     {Osc2Detune, 45}, {Cutoff, 62}, {Resonance, 10}, {FilterEnvAmt, 38}, {VelFilter, 20},
     {FEnvAttack, 60}, {FEnvDecay, 85}, {FEnvSustain, 60}, {FEnvRelease, 60},
     {AEnvAttack, 40}, {AEnvSustain, 110}, {AEnvRelease, 60}, {PanSpread, 60},
@@ -25,6 +26,7 @@ PRESET(kAcid){
 };
 
 PRESET(kSyncScream){
+    {DelayMix, 35}, {DelayTime, 3}, {DelayFeedback, 45},
     {Volume, 120},
     {VoiceMode, kLegato}, {Glide, 20}, {Osc2Sync, 1}, {Osc2Semi, 19}, {OscBalance, 50},
     {Osc2Fm, 20}, {Cutoff, 92}, {Resonance, 30}, {FilterEnvAmt, 25}, {Drive, 40},
@@ -32,6 +34,7 @@ PRESET(kSyncScream){
 };
 
 PRESET(kPad){
+    {ChorusMix, 60}, {DelayMix, 30}, {DelayTime, 4}, {DelayFeedback, 60}, {DelayTone, 60},
     {Osc1Shape, 110}, {Osc2Shape, 50}, {Osc2Semi, 12}, {Osc2Detune, 40},
     {LfoPw, 70}, {LfoRate, 45}, {LfoSync, 0}, {LfoCutoff, 8},
     {AEnvAttack, 95}, {AEnvDecay, 90}, {AEnvSustain, 110}, {AEnvRelease, 100},
@@ -47,6 +50,7 @@ PRESET(kSubBass){
 };
 
 PRESET(kGlassBell){
+    {DelayMix, 40}, {DelayTime, 5}, {DelayFeedback, 55},
     {Volume, 110},
     {Osc1Shape, 0}, {Osc1Semi, 21}, {Osc2Shape, 0}, {OscBalance, 63}, {Osc2Fm, 30},
     {Mod1Src, kSrcAEnv}, {Mod1Dst, kDstFm}, {Mod1Amt, 50}, {Mod2Src, kSrcVelocity}, {Mod2Dst, kDstFm}, {Mod2Amt, 20},
@@ -55,6 +59,7 @@ PRESET(kGlassBell){
 };
 
 PRESET(kHollowPluck){
+    {DelayMix, 30}, {DelayTime, 3}, {DelayFeedback, 35},
     {Volume, 118},
     {Osc1Shape, 32}, {Osc2Shape, 127}, {Osc2Pw, 60}, {Osc2Semi, 12}, {OscBalance, -10},
     {Cutoff, 55}, {Resonance, 50}, {FilterEnvAmt, 45}, {FEnvDecay, 60}, {FEnvSustain, 0},
@@ -76,12 +81,14 @@ PRESET(kWobble){
 };
 
 PRESET(kWindChoir){
+    {ChorusMix, 50}, {DelayMix, 35}, {DelayTime, 6}, {DelayFeedback, 70}, {DelayTone, 50},
     {Osc1Shape, 32}, {Osc2Shape, 32}, {Osc2Semi, 12}, {NoiseLevel, 70}, {FilterMode, kBP},
     {Cutoff, 80}, {Resonance, 90}, {FilterEnvAmt, 0}, {LfoCutoff, 25}, {LfoRate, 35}, {LfoSync, 0},
     {AEnvAttack, 100}, {AEnvSustain, 120}, {AEnvRelease, 100}, {PanSpread, 127},
 };
 
 PRESET(kSquareLead){
+    {DelayMix, 30}, {DelayTime, 2}, {DelayFeedback, 40},
     {Volume, 118},
     {VoiceMode, kLegato}, {Glide, 30}, {Osc1Shape, 127}, {Osc1Pw, 20}, {Osc2Shape, 127},
     {Osc2Semi, 12}, {OscBalance, -20}, {LfoPitch, 15}, {LfoRate, 85}, {Cutoff, 95},
@@ -89,6 +96,7 @@ PRESET(kSquareLead){
 };
 
 PRESET(kPwmStrings){
+    {ChorusMix, 70}, {ChorusDepth, 80},
     {Volume, 88},
     {Osc1Shape, 127}, {Osc1Pw, 40}, {Osc2Shape, 127}, {Osc2Pw, 40}, {Osc2Detune, 50},
     {LfoPw, 80}, {LfoRate, 60}, {LfoSync, 0}, {AEnvAttack, 70}, {AEnvDecay, 90},
@@ -118,12 +126,14 @@ PRESET(kDarkDrone){
 };
 
 PRESET(kSwarm){
+    {ChorusMix, 30}, {DelayMix, 25}, {DelayTime, 4},
     {VoiceMode, kLegato}, {Unison, 4}, {UnisonDetune, 58}, {Glide, 18}, {Osc2Semi, 12}, {Osc2Detune, 35},
     {Cutoff, 92}, {Resonance, 20}, {FilterEnvAmt, 18}, {Drive, 30}, {PanSpread, 127},
     {AEnvRelease, 55}, {Volume, 108},
 };
 
 PRESET(kContagionArp){
+    {DelayMix, 40}, {DelayTime, 3}, {DelayFeedback, 50}, {DelayTone, 60},
     {ArpMode, kArpUp}, {ArpRate, 3}, {ArpOctaves, 2}, {ArpGate, 55}, {ArpSwing, 22}, {ArpHold, 1},
     {Cutoff, 50}, {Resonance, 62}, {FilterEnvAmt, 40}, {FEnvDecay, 55}, {FEnvSustain, 0},
     {AEnvDecay, 72}, {AEnvSustain, 0}, {AEnvRelease, 40}, {Osc2Semi, 7}, {Osc2Detune, 30},
@@ -148,6 +158,7 @@ PRESET(kVowelMorph){
 };
 
 PRESET(kPressurePad){
+    {ChorusMix, 50},
     {Unison, 2}, {UnisonDetune, 45}, {Osc1Shape, 72}, {Osc2Shape, 40}, {Osc2Semi, 12}, {Cutoff, 68},
     {Resonance, 35}, {FilterEnvAmt, 10}, {Mod1Src, kSrcAftertouch}, {Mod1Dst, kDstCutoff}, {Mod1Amt, 40},
     {Mod2Src, kSrcLfo2}, {Mod2Dst, kDstShape1}, {Mod2Amt, 24}, {Mod3Src, kSrcModWheel}, {Mod3Dst, kDstDrive},
@@ -159,29 +170,25 @@ PRESET(kPressurePad){
 
 } // namespace
 
-const Preset kPresets[] = {
-    {"Init", kInit, COUNT(kInit)},
-    {"Classic Brass", kBrass, COUNT(kBrass)},
-    {"Acid Infection", kAcid, COUNT(kAcid)},
-    {"Sync Scream", kSyncScream, COUNT(kSyncScream)},
-    {"Virulent Pad", kPad, COUNT(kPad)},
-    {"Sub Bass", kSubBass, COUNT(kSubBass)},
-    {"Glass Bell", kGlassBell, COUNT(kGlassBell)},
-    {"Hollow Pluck", kHollowPluck, COUNT(kHollowPluck)},
-    {"Mutant Stab", kMutantStab, COUNT(kMutantStab)},
-    {"Wobble Germ", kWobble, COUNT(kWobble)},
-    {"Wind Choir", kWindChoir, COUNT(kWindChoir)},
-    {"Square Lead", kSquareLead, COUNT(kSquareLead)},
-    {"PWM Strings", kPwmStrings, COUNT(kPwmStrings)},
-    {"Ring Fever", kRingFever, COUNT(kRingFever)},
-    {"Drawbar Organ", kOrgan, COUNT(kOrgan)},
-    {"Dark Drone", kDarkDrone, COUNT(kDarkDrone)},
-    {"Swarm Lead", kSwarm, COUNT(kSwarm)},
-    {"Contagion Arp", kContagionArp, COUNT(kContagionArp)},
-    {"Split Persona", kSplitPersonality, COUNT(kSplitPersonality)},
-    {"Vowel Morph", kVowelMorph, COUNT(kVowelMorph)},
-    {"Pressure Pad", kPressurePad, COUNT(kPressurePad)},
+const char* const kOptPresetNames[PATHOGEN_NUM_PRESETS] = {
+    "Init",         "Classic Brass", "Acid Infection", "Sync Scream", "Virulent Pad",  "Sub Bass",
+    "Glass Bell",   "Hollow Pluck",  "Mutant Stab",    "Wobble Germ", "Wind Choir",    "Square Lead",
+    "PWM Strings",  "Ring Fever",    "Drawbar Organ",  "Dark Drone",  "Swarm Lead",    "Contagion Arp",
+    "Split Persona", "Vowel Morph",  "Pressure Pad",
 };
+
+#define ENTRY(i, var) {kOptPresetNames[i], var, COUNT(var)}
+const Preset kPresets[] = {
+    ENTRY(0, kInit),          ENTRY(1, kBrass),        ENTRY(2, kAcid),
+    ENTRY(3, kSyncScream),    ENTRY(4, kPad),          ENTRY(5, kSubBass),
+    ENTRY(6, kGlassBell),     ENTRY(7, kHollowPluck),  ENTRY(8, kMutantStab),
+    ENTRY(9, kWobble),        ENTRY(10, kWindChoir),   ENTRY(11, kSquareLead),
+    ENTRY(12, kPwmStrings),   ENTRY(13, kRingFever),   ENTRY(14, kOrgan),
+    ENTRY(15, kDarkDrone),    ENTRY(16, kSwarm),       ENTRY(17, kContagionArp),
+    ENTRY(18, kSplitPersonality), ENTRY(19, kVowelMorph), ENTRY(20, kPressurePad),
+};
+#undef ENTRY
+static_assert(sizeof(kPresets) / sizeof(kPresets[0]) == PATHOGEN_NUM_PRESETS, "update PATHOGEN_NUM_PRESETS");
 #undef COUNT
 
 const int kNumPresets = (int)(sizeof(kPresets) / sizeof(kPresets[0]));

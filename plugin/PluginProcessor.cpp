@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "pathogen/Mutate.h"
 #include "pathogen/Presets.h"
 
 using namespace pathogen;
@@ -14,6 +15,29 @@ PathogenProcessor::PathogenProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "PATHOGEN", createLayout()) {
     for (int i = 0; i < kNumParams; ++i) raw[(size_t)i] = apvts.getRawParameterValue(kParamInfo[i].key);
+    mutateButton = apvts.getRawParameterValue("mutate");
+    mutateSeed ^= (uint32_t)juce::Time::currentTimeMillis();
+    startTimerHz(20);
+}
+
+void PathogenProcessor::setParamValue(int id, int value) {
+    if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(kParamInfo[id].key))) {
+        const int v = kParamInfo[id].kind == ParamKind::Choice ? value - kParamInfo[id].min : value;
+        p->setValueNotifyingHost(p->convertTo0to1((float)v));
+    }
+}
+
+void PathogenProcessor::timerCallback() {
+    // "Mutate" is a momentary button: mutate the patch, then pop it back up.
+    if (mutateButton->load() < 0.5f) return;
+    int values[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) {
+        const int v = (int)std::lround(raw[(size_t)i]->load());
+        values[i] = kParamInfo[i].kind == ParamKind::Choice ? v + kParamInfo[i].min : v;
+    }
+    mutateValues(values, values[MutateDepth], mutateSeed);
+    for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
+    if (auto* b = apvts.getParameter("mutate")) b->setValueNotifyingHost(0.f);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout PathogenProcessor::createLayout() {
@@ -32,6 +56,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout PathogenProcessor::createLay
             layout.add(std::make_unique<juce::AudioParameterInt>(id, p.name, p.min, p.max, p.def, attrs));
         }
     }
+    // Plugin-only momentary button (on the Move, Mutate is a Schwung trigger).
+    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mutate", 1}, "Mutate!", false));
     return layout;
 }
 
@@ -122,11 +148,7 @@ void PathogenProcessor::setCurrentProgram(int index) {
     int values[kNumParams];
     presetValues(index, values);
     // Go through the parameters (not the engine) so the host and UI see the change.
-    for (int i = 0; i < kNumParams; ++i)
-        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(kParamInfo[i].key))) {
-            const int v = kParamInfo[i].kind == ParamKind::Choice ? values[i] - kParamInfo[i].min : values[i];
-            p->setValueNotifyingHost(p->convertTo0to1((float)v));
-        }
+    for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
 }
 
 juce::AudioProcessorEditor* PathogenProcessor::createEditor() {
