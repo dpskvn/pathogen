@@ -65,6 +65,20 @@ cat move/module.json > "$DIST/module.json"
 cat move/help.json > "$DIST/help.json"
 cat "$OUT/dsp.so" > "$DIST/dsp.so"
 chmod +x "$DIST/dsp.so"
+
+# Browser UI for Schwung's Remote UI (http://move.local:7700/remote-ui): the
+# plugin's page, with its files in ui/ and Schwung's bridge script added.
+rm -rf "$DIST/ui"
+mkdir -p "$DIST/ui/fonts"
+cp plugin/ui/tokens.css plugin/ui/style.css plugin/ui/parameters.js plugin/ui/bridge.js \
+   plugin/ui/fmt.js plugin/ui/viz.js plugin/ui/app.js "$DIST/ui/"
+cp plugin/ui/fonts/*.woff plugin/ui/fonts/OFL-*.txt "$DIST/ui/fonts/"
+sed -e 's#href="\([a-z-]*\.css\)"#href="ui/\1"#' \
+    -e 's#<script type="module">#<script src="/static/schwung-remote-api.js"></script>\n<script>window.PATHOGEN_UI_BASE = "ui/";</script>\n<script type="module">#' \
+    plugin/ui/index.html > "$DIST/web_ui.html"
+grep -q 'ui/tokens.css' "$DIST/web_ui.html" && grep -q 'schwung-remote-api' "$DIST/web_ui.html" \
+    || { echo "error: web_ui.html was not rewritten" >&2; exit 1; }
+
 (cd dist && tar -czf pathogen-module.tar.gz pathogen/)
 ls -l "$DIST" dist/pathogen-module.tar.gz
 echo "=== Done ==="

@@ -27,13 +27,18 @@ public:
     double getTailLengthSeconds() const override { return 0.0; }
 
     int getNumPrograms() override;
-    int getCurrentProgram() override { return currentProgram; }
+    int getCurrentProgram() override { return currentProgram.load(); }
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState& parameters() { return apvts; }
+    // Randomizes the patch by Mutation Depth, through the parameters so the host
+    // records it. Message thread only.
+    void mutate();
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
@@ -45,7 +50,7 @@ private:
     juce::AudioProcessorValueTreeState apvts;
     std::array<std::atomic<float>*, pathogen::kNumParams> raw{};
     pathogen::Engine engine;
-    int currentProgram = 0;
+    std::atomic<int> currentProgram{0};
     std::atomic<float>* mutateButton = nullptr;
     uint32_t mutateSeed = 0x51ED270Bu;
 

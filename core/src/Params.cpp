@@ -20,6 +20,37 @@ static const char* const kOptArpMode[]   = {"Off", "Up", "Down", "UpDn", "Rand",
 static const char* const kOptArpRate[]   = {"1/4", "1/8", "1/8T", "1/16", "16T", "1/32"};
 static const char* const kOptDelayTime[] = {"1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2"};
 
+// Full option names, for UIs with room for them (plugin, browser).
+static const char* const kLongSubShape[]  = {"Square", "Triangle"};
+static const char* const kLongFiltMode[]  = {"Low-pass 24", "Low-pass 12", "Band-pass", "High-pass"};
+static const char* const kLongLfoShape[]  = {"Sine", "Triangle", "Saw", "Square", "Sample & Hold"};
+static const char* const kLongVoiceMode[] = {"Poly", "Mono", "Legato"};
+static const char* const kLongRoute[]     = {"Off", "Serial", "Parallel", "Split"};
+static const char* const kLongFilt2Mode[] = {"Low-pass", "High-pass", "Band-pass", "Notch"};
+static const char* const kLongModSrc[]    = {"Off",      "LFO 1",    "LFO 2", "Filter Env", "Amp Env",
+                                             "Velocity", "Key",      "Mod Wheel", "Aftertouch", "Random"};
+static const char* const kLongModDst[]    = {"Off",       "Pitch",     "Osc 2 Pitch", "Osc 1 Wave", "Osc 2 Wave", "Pulse Width",
+                                             "FM",        "Osc Balance", "Cutoff",    "Resonance",  "Cutoff 2",   "Drive",
+                                             "Noise",     "Amp",       "Pan",         "LFO 1 Rate"};
+static const char* const kLongArpMode[]   = {"Off", "Up", "Down", "Up/Down", "Random", "As Played"};
+static const char* const kLongArpRate[]   = {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"};
+static const char* const kLongDelayTime[] = {"1/16", "1/8T", "1/8", "1/8 dotted", "1/4", "1/4 dotted", "1/2"};
+
+const char* optionLongName(int id, int index) {
+    if (id < 0 || id >= kNumParams) return "";
+    const ParamInfo& p = kParamInfo[id];
+    if (!p.options || index < 0 || index > p.max - p.min) return "";
+    static const struct { const char* const* shortNames; const char* const* longNames; } kMap[] = {
+        {kOptSubShape, kLongSubShape}, {kOptFiltMode, kLongFiltMode}, {kOptLfoShape, kLongLfoShape},
+        {kOptVoiceMode, kLongVoiceMode}, {kOptRoute, kLongRoute}, {kOptFilt2Mode, kLongFilt2Mode},
+        {kOptModSrc, kLongModSrc}, {kOptModDst, kLongModDst}, {kOptArpMode, kLongArpMode},
+        {kOptArpRate, kLongArpRate}, {kOptDelayTime, kLongDelayTime},
+    };
+    for (const auto& m : kMap)
+        if (m.shortNames == p.options) return m.longNames[index];
+    return p.options[index];
+}
+
 const ParamInfo kParamInfo[kNumParams] = {
 #define PATHOGEN_X_INFO(id, key, name, shortName, mn, mx, df, kind, opts, unit) \
     {key, name, shortName, mn, mx, df, ParamKind::kind, opts, unit},

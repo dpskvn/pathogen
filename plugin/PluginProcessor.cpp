@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 #include <cmath>
 
@@ -30,6 +31,11 @@ void PathogenProcessor::setParamValue(int id, int value) {
 void PathogenProcessor::timerCallback() {
     // "Mutate" is a momentary button: mutate the patch, then pop it back up.
     if (mutateButton->load() < 0.5f) return;
+    mutate();
+    if (auto* b = apvts.getParameter("mutate")) b->setValueNotifyingHost(0.f);
+}
+
+void PathogenProcessor::mutate() {
     int values[kNumParams];
     for (int i = 0; i < kNumParams; ++i) {
         const int v = (int)std::lround(raw[(size_t)i]->load());
@@ -37,7 +43,6 @@ void PathogenProcessor::timerCallback() {
     }
     mutateValues(values, values[MutateDepth], mutateSeed);
     for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
-    if (auto* b = apvts.getParameter("mutate")) b->setValueNotifyingHost(0.f);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout PathogenProcessor::createLayout() {
@@ -48,7 +53,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PathogenProcessor::createLay
         const juce::ParameterID id{p.key, 1};
         if (p.kind == ParamKind::Choice) {
             juce::StringArray options;
-            for (int k = 0; k <= p.max - p.min; ++k) options.add(p.options[k]);
+            for (int k = 0; k <= p.max - p.min; ++k) options.add(optionLongName(i, k));
             layout.add(std::make_unique<juce::AudioParameterChoice>(id, p.name, options, p.def - p.min));
         } else {
             auto attrs = juce::AudioParameterIntAttributes{};
@@ -151,19 +156,21 @@ void PathogenProcessor::setCurrentProgram(int index) {
     for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
 }
 
-juce::AudioProcessorEditor* PathogenProcessor::createEditor() {
-    // Prototype: the host-drawn generic editor. A custom UI comes later.
-    return new juce::GenericAudioProcessorEditor(*this);
-}
+juce::AudioProcessorEditor* PathogenProcessor::createEditor() { return new PathogenEditor(*this); }
 
 void PathogenProcessor::getStateInformation(juce::MemoryBlock& destData) {
     auto state = apvts.copyState();
+    state.setProperty("program", currentProgram.load(), nullptr); // so the UI can name the sound
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, destData);
 }
 
 void PathogenProcessor::setStateInformation(const void* data, int sizeInBytes) {
     if (auto xml = getXmlFromBinary(data, sizeInBytes))
-        if (xml->hasTagName(apvts.state.getType())) apvts.replaceState(juce::ValueTree::fromXml(*xml));
+        if (xml->hasTagName(apvts.state.getType())) {
+            auto state = juce::ValueTree::fromXml(*xml);
+            currentProgram = juce::jlimit(0, kNumPresets - 1, (int)state.getProperty("program", 0));
+            apvts.replaceState(state);
+        }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PathogenProcessor(); }

@@ -45,3 +45,7 @@ target_link_libraries(move-harness PRIVATE ${CMAKE_DL_LIBS})
 # ---- Engine tests ----
 add_executable(engine-tests tools/engine_tests.cpp)
 target_link_libraries(engine-tests PRIVATE pathogen_core)
+
+# Exports engine data (option names, Infect flags, strains) for the web UI.
+add_executable(ui-data tools/ui_data.cpp)
+target_link_libraries(ui-data PRIVATE pathogen_core)

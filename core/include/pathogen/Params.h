@@ -139,6 +139,10 @@ extern const char* const kOptPresetNames[PATHOGEN_NUM_PRESETS]; // defined in Pr
 // Returns -1 if the key is unknown.
 int findParam(const char* key);
 
+// Full name of option `index` of a Choice parameter (the `options` labels are
+// abbreviated for the Move's display). Falls back to the short label.
+const char* optionLongName(int id, int index);
+
 // Clamp a value into a parameter's range.
 inline int clampParam(int id, int v) {
     const ParamInfo& p = kParamInfo[id];

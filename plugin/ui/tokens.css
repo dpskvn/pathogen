@@ -1,0 +1,91 @@
+/* PATHOGEN design tokens — "Specimen Sheet": light, clinical lab-notebook panel.
+   Everything visual in style.css reads from these custom properties. */
+
+@font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.woff") format("woff"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-Regular.woff") format("woff"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-Medium.woff") format("woff"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-SemiBold.woff") format("woff"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Anonymous Pro"; src: url("fonts/AnonymousPro-Regular.woff") format("woff"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Anonymous Pro"; src: url("fonts/AnonymousPro-Bold.woff") format("woff"); font-weight: 700; font-display: block; }
+
+:root {
+  --d-fill: rgba(140,242,122,.14);
+  --d-grid: #38382d;
+  --d-dim: #c5c2aa;
+  --d-spore: #e68cff;
+  --d-amber: #ffb627;
+  --d-host: #8cf27a;
+  --d-edge: #1b1b17;
+  --dish-1: #e1d8b6;
+  --mold-2: rgba(107,47,160,.34);
+  --hilite: rgba(255,255,255,.55);
+  --trk: #cfc59c;
+  --on-spore: #f7f2de;
+  --hazard-text: #8c2f06;
+  /* ---- surfaces (agar / bench) ---- */
+  --ink-0: #ddd4b2;          /* window ground */
+  --ink-1: #efe8d0;          /* panel */
+  --ink-2: #e3dab9;          /* raised: buttons, wells */
+  --ink-3: #d3c9a2;          /* hover */
+  --line: #b3a97f;           /* panel border */
+  --line-hi: #45422f;        /* focus / strong border */
+  --edge: #6b674e;           /* interactive control edges: >= 3:1 against panel (WCAG non-text) */
+
+  /* ---- text (all >= 4.5:1 on --ink-1; see docs/ui/tokens.md for measured ratios) ---- */
+  --fg: #1b1b17;             /* values, titles */
+  --fg-dim: #3a382b;         /* knob labels */
+  --fg-faint: #57553f;       /* tertiary: units, hints */
+
+  /* ---- accents ---- */
+  --host: #175e32;           /* petri green: your sound, active fills */
+  --host-dim: #5da57a;       /* decorative arcs, track fill (never carries text) */
+  --amber: #9a3208;          /* reagent amber: LED readouts, pointers */
+  --amber-dim: #8c5f0c;
+  --spore: #6b2fa0;          /* infection / strain colour */
+  --spore-dim: #d3c0ea;
+  --hazard: #e5541b;         /* hazard stripes */
+  --tab-bg: #1b1b17;         /* specimen label tab */
+  --tab-fg: #efe8d0;
+
+  /* ---- derived surfaces (overridden per theme) ---- */
+  --on-host: #f7f2de; --on-spore: #1a0620; --hazard-text: var(--hazard);
+  --sec-bg: rgba(239,232,208,.96); --trk: #2c4c3b; --hilite: rgba(255,255,255,.10);
+  --stage-glow: repeating-linear-gradient(0deg, rgba(60,55,30,.06) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(60,55,30,.06) 0 1px, transparent 1px 16px);
+  --mold-1: rgba(107,47,160,.28); --mold-2: rgba(232,107,255,.40);
+  --dish-0: #f4eed7; --dish-1: #0a1510;
+  /* "display windows" (LCD, preset name, strain, graphs): same dark window in every theme */
+  --d-bg: #1b1b17; --d-edge: #2f5242; --d-host: #7dff6a; --d-amber: #ffb627; --d-spore: #e86bff; --d-dim: #a6c0b0; --d-grid: #1b3427; --d-fill: rgba(125,255,106,.13);
+
+  /* ---- type ---- */
+  --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
+  --font-ui: "Fira Sans", "Segoe UI", system-ui, sans-serif;
+  --font-led: "Anonymous Pro", "Courier New", monospace;
+  --fs-2xs: 10px;  --fs-xs: 11.5px; --fs-sm: 12.5px; --fs-md: 14px;
+  --fs-lg: 18px;   --fs-xl: 26px;   --fs-display: 34px;
+  --tracking-label: .02em; --tracking-title: .14em;
+
+  /* ---- spacing (4px-ish scale) ---- */
+  --sp-1: 2px; --sp-2: 4px; --sp-3: 6px; --sp-4: 8px; --sp-5: 12px; --sp-6: 16px;
+  --gap-rows: 12px; --gap-cols: 8px;
+
+  /* ---- radii ---- */
+  --r-sm: 3px; --r-md: 6px; --r-panel: 10px; --r-pill: 999px;
+
+  /* ---- knob sizes (design px at 1200x720) ---- */
+  --k-hero: 66px; --k-shape: 60px; --k-md: 42px; --k-sm: 36px; --k-infect: 104px;
+
+  /* ---- states ---- */
+  --state-hover-ring: var(--line-hi);
+  --state-active: var(--host);
+  --state-focus: 0 0 0 2px var(--ink-1), 0 0 0 4px var(--line-hi);
+  --state-disabled-opacity: .4;
+  --state-mod: var(--amber);        /* modulated: small diamond marker on the knob */
+  --state-infected: var(--spore);   /* infected: ring-shaped "heard" marker + bleed arc */
+  --state-mutated: var(--hazard);   /* flash after Mutate */
+
+  /* ---- motion ---- */
+  --t-fast: 90ms; --t-med: 180ms; --t-flash: 900ms;
+
+  /* live: 0..1 infection amount, written by app.js */
+  --infect: 0;
+}

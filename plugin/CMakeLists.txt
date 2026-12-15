@@ -21,16 +21,34 @@ juce_add_plugin(Pathogen
     VST3_CATEGORIES Instrument Synth
     PRODUCT_NAME "Pathogen")
 
-target_sources(Pathogen PRIVATE PluginProcessor.cpp)
+# The UI (plugin/ui) plus JUCE's frontend helper, compiled in and served by
+# PluginEditor::serve by file name, so every name must be unique.
+file(GLOB PATHOGEN_UI_FILES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.html ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.js ${CMAKE_CURRENT_SOURCE_DIR}/ui/fonts/*.woff)
+list(APPEND PATHOGEN_UI_FILES ${juce_SOURCE_DIR}/modules/juce_gui_extra/native/typescript/webview-interop/dist/index.js)
+set(_ui_names "")
+foreach(f ${PATHOGEN_UI_FILES})
+    get_filename_component(n ${f} NAME)
+    if(n IN_LIST _ui_names)
+        message(FATAL_ERROR "plugin UI file name used twice: ${n}")
+    endif()
+    list(APPEND _ui_names ${n})
+endforeach()
+juce_add_binary_data(PathogenUI SOURCES ${PATHOGEN_UI_FILES})
+
+target_sources(Pathogen PRIVATE PluginProcessor.cpp PluginEditor.cpp)
 target_compile_definitions(Pathogen PUBLIC
-    JUCE_WEB_BROWSER=0
+    JUCE_WEB_BROWSER=1
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(Pathogen
     PRIVATE
         pathogen_core
+        PathogenUI
         juce::juce_audio_utils
+        juce::juce_gui_extra
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

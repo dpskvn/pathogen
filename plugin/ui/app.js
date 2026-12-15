@@ -1,0 +1,452 @@
+/* PATHOGEN UI — builds every control from parameters.json via the bridge.
+   Layout is data (LAYOUT below); control behaviour is generic, so a new parameter only
+   needs a line in LAYOUT (unplaced parameters are appended to a "More" panel, never dropped). */
+(function () {
+  "use strict";
+  const bridge = window.pickBridge(); window.bridge = bridge;
+  const { byKey, isEnum, minOf, maxOf, defOf, clamp } = window.PathogenMeta;
+  const fmt = window.PathogenFmt.format, V = window.PathogenViz;
+  const $ = (s, r = document) => r.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  const get = k => bridge.get(k);
+  const widgets = {};            // key -> [() => void]
+  const vizzes = [];             // {el, deps:Set, draw}
+  const placed = new Set();
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let scale = 1, layoutMode = "plugin";
+  let cells = null, colCv = null, cx2 = null;
+
+  /* ---------------------------------------------------------------- layout data */
+  const K = (key, size) => ({ t: "knob", key, size });
+  const SEG = (key, o) => Object.assign({ t: "seg", key }, o);
+  const TOG = key => ({ t: "tog", key });
+  const SEL = (key, o) => Object.assign({ t: "sel", key }, o);
+  const VIZ = (kind, arg, over) => ({ t: "viz", kind, arg, over });
+  const ROW = (...items) => ({ t: "row", items });
+  const GROUP = (label, ...items) => ({ t: "group", label, items });
+  const LAYOUT = [
+    { id: "osc1", title: "Oscillator 1", items: [VIZ("osc", "osc1"), ROW(K("osc1_shape", "shape"), K("osc1_pw", "md"), K("osc1_semi", "md"))] },
+    { id: "osc2", title: "Oscillator 2", items: [VIZ("osc", "osc2", TOG("osc2_sync")), ROW(K("osc2_shape", "shape"), K("osc2_pw", "md"), K("osc2_semi", "md"), K("osc2_detune", "md"), K("osc2_fm", "md"))] },
+    { id: "mixer", title: "Mixer", items: [SEG("sub_shape", { cap: "Sub wave" }), ROW(K("osc_balance", "lg"), K("sub_level", "md"), K("noise_level", "md"), K("drive", "md"))] },
+    { id: "filter1", title: "Filter 1", items: [VIZ("filter", null, SEG("filter_mode", { overlay: true })), ROW(K("cutoff", "hero"), K("resonance", "hero"), K("filter_env", "hero"), K("key_track", "sm"), K("vel_filter", "sm"))] },
+    { id: "filter2", title: "Filter 2", items: [ROW(SEG("filter_route", { cap: "Routing" }), VIZ("route")), ROW(K("cutoff2", "md"), K("resonance2", "md"), K("filter_bal", "md"), SEG("filter2_mode", { cap: "Mode", grid: true }))] },
+    { id: "fenv", title: "Filter Envelope", items: [VIZ("env", "fenv"), ROW(K("fenv_attack", "sm"), K("fenv_decay", "sm"), K("fenv_sustain", "sm"), K("fenv_release", "sm"))] },
+    { id: "aenv", title: "Amp Envelope", items: [VIZ("env", "aenv"), ROW(K("aenv_attack", "sm"), K("aenv_decay", "sm"), K("aenv_sustain", "sm"), K("aenv_release", "sm"), K("vel_amp", "sm"))] },
+    { id: "lfo1", title: "LFO 1", items: [ROW(SEG("lfo_shape", { glyph: true, cap: "Wave" }), TOG("lfo_sync")), ROW(K("lfo_rate", "md"), K("lfo_pitch", "sm"), K("lfo_cutoff", "sm"), K("lfo_pw", "sm"))] },
+    { id: "lfo2", title: "LFO 2", items: [SEG("lfo2_shape", { glyph: true, cap: "Wave" }), ROW(K("lfo2_rate", "md"), { t: "col", items: [TOG("lfo2_sync"), { t: "note", text: "Reaches sounds via the mod matrix" }] })] },
+    { id: "matrix", title: "Mod Matrix", items: [{ t: "matrix" }] },
+    { id: "arp", title: "Arpeggiator", items: [ROW({ t: "col", items: [SEG("arp_mode", { cap: "Mode" }), SEG("arp_rate", { cap: "Rate" })] }, { t: "col", items: [ROW(K("arp_oct", "sm"), K("arp_gate", "sm"), K("arp_swing", "sm")), TOG("arp_hold")] })] },
+    { id: "fx", title: "Effects", items: [ROW(GROUP("Chorus", K("chorus_mix", "sm"), K("chorus_rate", "sm"), K("chorus_depth", "sm")), GROUP("Delay", K("delay_mix", "sm"), SEL("delay_time", { cap: "Time" }), K("delay_fb", "sm"), K("delay_tone", "sm")))] },
+    { id: "global", title: "Global", items: [ROW(SEG("voice_mode", { cap: "Voices" }), K("unison", "sm"), K("uni_detune", "sm"), K("glide", "sm"), K("bend_range", "sm"), K("pan_spread", "sm"), K("volume", "lg"))] },
+  ];
+
+  /* ---------------------------------------------------------------- helpers: values */
+  // Infect blends only parameters flagged `morphs` (generated from the engine).
+  function infectAmt() { return get("infect") / 127; }
+  function heard(key) {                                      // value actually sounding, or null
+    const I = infectAmt(); if (I <= 0 || !byKey[key] || !byKey[key].morphs) return null;
+    const s = bridge.getStrain && bridge.getStrain(get("infect_target")); if (!s || s[key] === undefined) return null;
+    const v = get(key), p = byKey[key];
+    return isEnum(p) ? (I >= .5 ? s[key] : v) : v + (s[key] - v) * I;
+  }
+  const MODDST = window.PATHOGEN_PARAMS.mod_destinations;   // destination option -> keys it moves
+  function modulatedKeys() {
+    const s = new Set();
+    for (let i = 1; i <= 3; i++) if (get("mod" + i + "_src") && get("mod" + i + "_dst") && get("mod" + i + "_amt"))
+      (MODDST[byKey["mod" + i + "_dst"].options[get("mod" + i + "_dst")]] || []).forEach(k => s.add(k));
+    if (get("lfo_cutoff")) s.add("cutoff");
+    if (get("lfo_pw")) { s.add("osc1_pw"); s.add("osc2_pw"); }
+    return s;
+  }
+  function reg(key, fn) { (widgets[key] = widgets[key] || []).push(fn); placed.add(key); }
+
+  /* ---------------------------------------------------------------- edit path */
+  function setValue(key, v) {
+    const p = byKey[key]; v = clamp(v, p);
+    if (v === get(key)) return;
+    bridge.set(key, v);
+    if (bridge.values[key] !== v) bridge.values[key] = v;
+    refresh(key);
+  }
+  function stepValue(key, d) { setValue(key, get(key) + d); }
+
+  /* ---------------------------------------------------------------- readout (header LCD) */
+  let hoverKey = null, idleTimer = 0;
+  function readout(key) {
+    const p = byKey[key]; if (!p) return;
+    hoverKey = key;
+    if (key === "mutate") { $("#ro-sec").textContent = "Infection · Mutate"; $("#ro-val").textContent = "Evolve patch"; $("#ro-heard").textContent = "depth " + fmt(byKey.mutate_depth, get("mutate_depth")); $("#readout").classList.remove("idle"); return; }
+    const v = get(key), hv = heard(key);
+    $("#ro-sec").textContent = (p.section || "") + " · " + p.name;
+    $("#ro-val").textContent = fmt(p, v);
+    $("#ro-heard").textContent = hv != null && Math.abs(hv - v) > .4 ? "▸ heard " + fmt(p, isEnum(p) ? hv : Math.round(hv)) : "";
+    $("#readout").classList.remove("idle"); clearTimeout(idleTimer);
+  }
+  function readoutIdle(now) {
+    hoverKey = null; clearTimeout(idleTimer);
+    const run = () => {
+      const p = byKey.infect_target;
+      $("#ro-sec").textContent = "Strain " + String(get("preset") + 1).padStart(2, "0") + " of " + (byKey.preset.max + 1);
+      $("#ro-val").textContent = p.options[get("preset")];
+      $("#ro-heard").textContent = get("infect") ? "Infected " + Math.round(infectAmt() * 100) + " % by " + p.options[get("infect_target")] : "";
+      $("#readout").classList.add("idle");
+    };
+    if (now) run(); else idleTimer = setTimeout(run, 700);
+  }
+  document.addEventListener("pointerover", e => { const c = e.target.closest && e.target.closest("[data-key]"); if (c) readout(c.dataset.key); });
+  document.addEventListener("pointerout", e => { const c = e.target.closest && e.target.closest("[data-key]"); if (c && !document.querySelector(".drag")) readoutIdle(); });
+  document.addEventListener("focusin", e => { const c = e.target.closest && e.target.closest("[data-key]"); if (c) readout(c.dataset.key); });
+
+  /* ---------------------------------------------------------------- knob */
+  const ang = f => -135 + 270 * f;
+  const pt = (a, r) => { const t = a * Math.PI / 180; return [50 + r * Math.sin(t), 50 - r * Math.cos(t)]; };
+  function arc(a0, a1, r) {
+    if (Math.abs(a1 - a0) < .01) return "";
+    const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  function makeKnob(key, size) {
+    const p = byKey[key], lo = minOf(p), hi = maxOf(p), bip = lo < 0, range = hi - lo;
+    const w = h("div", "ctl knob k-" + size + (bip ? " bipolar" : "")); w.dataset.key = key;
+    const body = h("div", "knob-body"); body.tabIndex = 0; body.setAttribute("role", "slider");
+    body.setAttribute("aria-label", p.name); body.setAttribute("aria-valuemin", lo); body.setAttribute("aria-valuemax", hi);
+    body.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="rim" cx="50" cy="50" r="48"/><circle class="plate" cx="50" cy="50" r="33"/>
+      <path class="trk" d="${arc(-135, 135, 40)}"/><path class="bleed"/><path class="fil"/>
+      ${bip ? '<path class="det" d="M50 0V7"/>' : ""}
+      <g class="ptr"><line x1="50" y1="30" x2="50" y2="14"/></g>
+      <circle class="spore" r="5.5"/><path class="modm" d="M88 6l7 7-7 7-7-7z"/></svg>`;
+    const lbl = h("div", "lbl", `<span class="nm"></span><span class="vl"></span>`);
+    $(".nm", lbl).textContent = p.short_name || p.name; w.append(body, lbl);
+    const fil = $(".fil", body), bleed = $(".bleed", body), ptr = $(".ptr", body), sp = $(".spore", body), vl = $(".vl", lbl);
+    const zero = bip ? ang((0 - lo) / range) : -135;
+    reg(key, () => {
+      const v = get(key), a = ang((v - lo) / range);
+      fil.setAttribute("d", arc(zero, a, 40)); ptr.setAttribute("transform", `rotate(${a} 50 50)`);
+      vl.textContent = fmt(p, v);
+      const hv = heard(key), inf = hv != null && Math.abs(hv - v) / range > .008;
+      w.classList.toggle("infected", inf);
+      if (inf) { const ah = ang((hv - lo) / range); bleed.setAttribute("d", arc(a, ah, 40)); const [x, y] = pt(ah, 40); sp.setAttribute("cx", x); sp.setAttribute("cy", y); }
+      const m = modulatedKeys().has(key); w.classList.toggle("is-mod", m);
+      body.setAttribute("aria-valuenow", v);
+      body.setAttribute("aria-valuetext", fmt(p, v) + (inf ? ", heard " + fmt(p, Math.round(hv)) : "") + (m ? ", modulated" : ""));
+    });
+    // pointer: vertical drag, shift = fine
+    let drag = null;
+    body.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return; body.setPointerCapture(e.pointerId); body.focus({ preventScroll: true });
+      drag = { y: e.clientY, acc: get(key) }; w.classList.add("drag"); readout(key); e.preventDefault();
+      bridge.begin(key);   // one host undo step / automation gesture per drag
+    });
+    body.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const travel = Math.max(60, Math.min(170, range * 8)) * (e.shiftKey ? 6 : 1);
+      drag.acc += (drag.y - e.clientY) / scale * range / travel; drag.y = e.clientY;
+      setValue(key, Math.round(Math.max(lo, Math.min(hi, drag.acc)))); drag.acc = Math.max(lo, Math.min(hi, drag.acc));
+    });
+    const end = () => { if (drag) bridge.end(key); drag = null; w.classList.remove("drag"); };
+    body.addEventListener("pointerup", end); body.addEventListener("pointercancel", end);
+    body.addEventListener("dblclick", () => setValue(key, defOf(p)));
+    body.addEventListener("wheel", e => { e.preventDefault(); const s = range >= 64 && !e.shiftKey ? 2 : 1; stepValue(key, e.deltaY < 0 ? s : -s); }, { passive: false });
+    body.addEventListener("keydown", e => {
+      const big = Math.max(1, Math.round(range / 10)); let d = 0;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") d = e.shiftKey ? big : 1;
+      else if (e.key === "ArrowDown" || e.key === "ArrowLeft") d = e.shiftKey ? -big : -1;
+      else if (e.key === "PageUp") d = big; else if (e.key === "PageDown") d = -big;
+      else if (e.key === "Home") return (e.preventDefault(), setValue(key, lo));
+      else if (e.key === "End") return (e.preventDefault(), setValue(key, hi));
+      else if (e.key === "Delete" || e.key === "Backspace") return (e.preventDefault(), setValue(key, defOf(p)));
+      if (d) { e.preventDefault(); stepValue(key, d); }
+    });
+    return w;
+  }
+
+  /* ---------------------------------------------------------------- segmented / toggle / select */
+  const GLYPH = {
+    Sin: "M1 7C4 -1 8 -1 11 7S18 15 21 7", Tri: "M1 7L6 1L16 13L21 7", Saw: "M1 12L11 2V12L21 2",
+    Sqr: "M1 12V2H11V12H21V2", "S&H": "M1 9H5V3H9V11H13V5H17V8H21",
+  };
+  function makeSeg(key, o) {
+    const p = byKey[key]; const w = h("div", "ctl seg" + (o.grid ? " grid" : "") + (o.glyph ? " glyph" : "") + (o.overlay ? " overlay" : "")); w.dataset.key = key;
+    if (o.cap) w.append(h("div", "cap", o.cap));
+    const g = h("div", "seg-g"); g.setAttribute("role", "radiogroup"); g.setAttribute("aria-label", p.name);
+    const btns = p.options.map((name, i) => {
+      const b = h("button", "seg-b"); b.type = "button"; b.setAttribute("role", "radio");
+      if (o.glyph && GLYPH[name]) { b.innerHTML = `<svg viewBox="0 0 22 14" aria-hidden="true"><path d="${GLYPH[name]}"/></svg><span class="sr">${name}</span>`; b.title = name; }
+      else b.textContent = name;
+      b.addEventListener("click", () => setValue(key, i)); g.append(b); return b;
+    });
+    w.append(g);
+    w.addEventListener("wheel", e => { e.preventDefault(); stepValue(key, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    g.addEventListener("keydown", e => {
+      const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (d) { e.preventDefault(); stepValue(key, d); const nb = btns[get(key)]; nb && nb.focus(); }
+    });
+    reg(key, () => {
+      const v = get(key), hv = heard(key);
+      btns.forEach((b, i) => { b.setAttribute("aria-checked", i === v); b.tabIndex = i === v ? 0 : -1; b.classList.toggle("on", i === v); b.classList.toggle("heard", hv != null && hv !== v && i === hv); });
+      w.classList.toggle("infected", hv != null && hv !== v);
+    });
+    return w;
+  }
+  function makeTog(key) {
+    const p = byKey[key], w = h("div", "ctl tog"); w.dataset.key = key;
+    const b = h("button", "tog-b"); b.type = "button"; b.setAttribute("role", "switch"); b.setAttribute("aria-label", p.name);
+    b.innerHTML = `<span class="led" aria-hidden="true"></span><span class="tn"></span><span class="ts"></span>`;
+    $(".tn", b).textContent = p.short_name || p.name;
+    b.addEventListener("click", () => setValue(key, get(key) ? 0 : 1));
+    w.append(b);
+    reg(key, () => { const on = get(key) === 1; b.setAttribute("aria-checked", on); b.classList.toggle("on", on); $(".ts", b).textContent = p.options[get(key)]; });
+    return w;
+  }
+  function makeSel(key, o) {
+    o = o || {}; const p = byKey[key]; const w = h("div", "ctl sel" + (o.wide ? " wide" : "")); w.dataset.key = key;
+    if (o.cap) w.append(h("div", "cap", o.cap));
+    const b = h("button", "sel-b"); b.type = "button"; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-label", p.name);
+    b.innerHTML = `<span class="sv"></span><span class="chev" aria-hidden="true">▾</span>`; w.append(b);
+    b.addEventListener("click", () => openMenu(b, p.long_options || p.options, get(key), i => setValue(key, i), p.options.length > 10 ? 2 : 1));
+    b.addEventListener("wheel", e => { e.preventDefault(); stepValue(key, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    b.addEventListener("keydown", e => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); stepValue(key, e.key === "ArrowDown" ? 1 : -1); } });
+    reg(key, () => { const v = get(key); $(".sv", b).textContent = p.options[v]; w.classList.toggle("off", p.options[v] === "Off"); });
+    return w;
+  }
+
+  /* ---------------------------------------------------------------- popup menu */
+  let menuEl = null;
+  function closeMenu() { if (menuEl) { const a = menuEl._anchor; menuEl.remove(); menuEl = null; a && a.focus({ preventScroll: true }); } }
+  function openMenu(anchor, items, cur, pick, cols, label) {
+    closeMenu();
+    const m = h("div", "menu"); m.setAttribute("role", "listbox"); m._anchor = anchor;
+    m.style.gridTemplateColumns = `repeat(${cols || 1}, auto)`; m.style.gridAutoFlow = "column"; m.style.gridTemplateRows = `repeat(${Math.ceil(items.length / (cols || 1))}, auto)`;
+    items.forEach((t, i) => {
+      const b = h("button", "menu-i" + (i === cur ? " on" : "")); b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", i === cur);
+      b.textContent = (label ? String(i + 1).padStart(2, "0") + "  " : "") + t;
+      b.addEventListener("click", () => { pick(i); closeMenu(); }); m.append(b);
+    });
+    const st = $("#stage"), ar = anchor.getBoundingClientRect(), sr = st.getBoundingClientRect();
+    st.append(m);
+    let x = (ar.left - sr.left) / scale, y = (ar.bottom - sr.top) / scale + 2;
+    const mw = m.offsetWidth, mh = m.offsetHeight, SW = layoutMode === "plugin" ? 1200 : st.clientWidth, SH = layoutMode === "plugin" ? 720 : st.scrollHeight;
+    if (x + mw > SW - 6) x = SW - 6 - mw;
+    if (y + mh > SH - 6) y = (ar.top - sr.top) / scale - mh - 2;
+    m.style.left = Math.max(4, x) + "px"; m.style.top = Math.max(4, y) + "px";
+    (m.querySelector(".on") || m.firstChild).focus({ preventScroll: true });
+    m.addEventListener("keydown", e => {
+      const all = [...m.querySelectorAll(".menu-i")], i = all.indexOf(document.activeElement), rows = Math.ceil(items.length / (cols || 1));
+      if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); all[Math.min(all.length - 1, i + 1)].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); all[Math.max(0, i - 1)].focus(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); (all[i + rows] || all[i]).focus(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); (all[i - rows] || all[i]).focus(); }
+    });
+    menuEl = m;
+  }
+  document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target) && !menuEl._anchor.contains(e.target)) closeMenu(); }, true);
+
+  /* ---------------------------------------------------------------- viz */
+  function makeViz(item) {
+    const w = h("div", "viz viz-" + item.kind); const inner = h("div", "viz-in"); w.append(inner);
+    const deps = new Set(); let draw;
+    const wrap = fn => { draw = () => { inner.innerHTML = fn((k) => { deps.add(k); return get(k); }); }; };
+    if (item.kind === "osc") { wrap(g => V.osc(g, item.arg)); deps.add(item.arg + "_shape"); deps.add(item.arg + "_pw"); }
+    else if (item.kind === "env") { wrap(g => V.env(g, item.arg)); ["attack", "decay", "sustain", "release"].forEach(s => deps.add(item.arg + "_" + s)); }
+    else if (item.kind === "filter") { wrap(g => V.filter(g)); ["cutoff", "resonance", "filter_mode", "filter_env", "filter_route", "cutoff2", "resonance2", "filter2_mode", "filter_bal"].forEach(k => deps.add(k)); w.setAttribute("title", "Combined filter response (log frequency, 20 Hz–20 kHz)"); }
+    else if (item.kind === "route") { wrap(g => V.route(g)); deps.add("filter_route"); }
+    if (item.over) w.append(item.over.t === "tog" ? makeTog(item.over.key) : makeSeg(item.over.key, item.over));
+    draw(); vizzes.push({ deps, draw, dirty: false });
+    return w;
+  }
+
+  /* ---------------------------------------------------------------- build layout */
+  function build(it) {
+    switch (it.t) {
+      case "knob": return makeKnob(it.key, it.size);
+      case "seg": return makeSeg(it.key, it);
+      case "tog": return makeTog(it.key);
+      case "sel": return makeSel(it.key, it);
+      case "viz": return makeViz(it);
+      case "note": return h("div", "note", it.text);
+      case "row": { const r = h("div", "row"); it.items.forEach(i => r.append(build(i))); return r; }
+      case "col": { const r = h("div", "col"); it.items.forEach(i => r.append(build(i))); return r; }
+      case "group": { const g = h("div", "group"); g.append(h("div", "glabel", it.label)); const r = h("div", "row"); it.items.forEach(i => r.append(build(i))); g.append(r); return g; }
+      case "matrix": {
+        const m = h("div", "matrix"); m.append(h("div", "mh", "<span>Source</span><span>Destination</span><span>Amount</span>"));
+        for (let i = 1; i <= 3; i++) { const r = h("div", "mrow"); r.append(h("span", "mn", String(i)), makeSel("mod" + i + "_src"), makeSel("mod" + i + "_dst"), makeKnob("mod" + i + "_amt", "sm")); m.append(r); }
+        return m;
+      }
+    }
+  }
+  function section(def) {
+    const s = h("section", "sec s-" + def.id); s.setAttribute("aria-labelledby", "t-" + def.id);
+    const t = h("h2", "sec-title", def.title); t.id = "t-" + def.id; s.append(t);
+    const b = h("div", "sec-body"); def.items.forEach(i => b.append(build(i))); s.append(b); return s;
+  }
+  const S = {}; LAYOUT.forEach(d => { S[d.id] = section(d); });
+
+  /* Infection panel (signature) */
+  function infection() {
+    const s = h("section", "sec s-infection"); s.setAttribute("aria-labelledby", "t-infection");
+    const t = h("h2", "sec-title", "Infection"); t.id = "t-infection"; s.append(t);
+    const b = h("div", "sec-body");
+    const top = h("div", "strain-row"); top.append(h("span", "cap", "Strain"));
+    const prev = h("button", "step", "◀"), next = h("button", "step", "▶");
+    prev.type = next.type = "button"; prev.setAttribute("aria-label", "Previous strain"); next.setAttribute("aria-label", "Next strain");
+    const n = byKey.infect_target.options.length;
+    prev.onclick = () => setValue("infect_target", (get("infect_target") + n - 1) % n);
+    next.onclick = () => setValue("infect_target", (get("infect_target") + 1) % n);
+    const sel = h("div", "ctl sel wide strain"); sel.dataset.key = "infect_target";
+    const sb = h("button", "sel-b"); sb.type = "button"; sb.setAttribute("aria-label", "Infect strain"); sb.innerHTML = `<span class="sv"></span><span class="chev" aria-hidden="true">▾</span>`; sel.append(sb);
+    sb.onclick = () => openMenu(sb, byKey.infect_target.options, get("infect_target"), i => setValue("infect_target", i), 3, true);
+    reg("infect_target", () => { $(".sv", sb).textContent = String(get("infect_target") + 1).padStart(2, "0") + "  " + byKey.infect_target.options[get("infect_target")]; });
+    top.append(prev, sel, next);
+    const mid = h("div", "inf-mid");
+    const dish = h("div", "dish"); const cv = h("canvas"); cv.width = 360; cv.height = 360; cv.setAttribute("aria-hidden", "true"); dish.append(cv);
+    const right = h("div", "inf-right");
+    const ik = makeKnob("infect", "infect"); ik.querySelector(".nm").textContent = "Infect";
+    const mrow = h("div", "mut-row");
+    const mb = h("button", "mutate"); mb.type = "button"; mb.setAttribute("aria-label", "Mutate: randomly evolve the patch");
+    mb.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="3.5"/><path d="M20 16.5C14 14 13 6 20 4c7 2 6 10 0 12.5zM23 22.5c5-4 13-1 14 6-5 5-12 2-14-6zM17 22.5c-5-4-13-1-14 6 5 5 12 2 14-6z"/></svg><span class="mt">Mutate</span><span class="mc" aria-live="polite"></span>`;
+    mrow.append(mb, makeKnob("mutate_depth", "sm"));
+    const note = h("div", "note", "Your saved values never move.<br>Rings mark what you hear.");
+    right.append(ik, mrow, note);
+    mid.append(dish, right); b.append(top, mid); s.append(b);
+    placed.add("mutate");
+    // momentary button: press = trigger
+    let down = false;
+    const press = () => { if (down) return; down = true; mb.classList.add("down"); startMutate(); bridge.trigger("mutate"); };
+    const release = () => { down = false; mb.classList.remove("down"); };
+    mb.addEventListener("pointerdown", e => { if (e.button === 0) { press(); e.preventDefault(); mb.focus(); } });
+    window.addEventListener("pointerup", release); mb.addEventListener("pointercancel", release);
+    mb.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } });
+    mb.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") release(); });
+    mb.dataset.key = "mutate";
+    colony(cv);
+    return s;
+  }
+  S.infection = infection();
+
+  /* Header */
+  function header() {
+    const hd = h("header", "top");
+    hd.innerHTML = `<div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="lg-ring"/><circle cx="20" cy="20" r="3.4"/><path d="M20 16.6C15 14.5 14 8 20 6c6 2 5 8.500 0 10.600zM22.900 22.200c4-3.500 11-1 12 5-4 4.200-10 2-12-5zM17.100 22.200c-4-3.500-11-1-12 5 4 4.200 10 2 12-5z"/></svg>
+      <div><div class="wm">PATHOGEN</div><div class="tag">analog contagion</div></div></div>
+      <div class="pbrowse" data-key="preset"><span class="cap">Strain bank</span><button class="step" id="p-prev" type="button" aria-label="Previous preset">◀</button><button class="pname" id="p-name" type="button" aria-haspopup="listbox" aria-label="Preset"><span class="pn"></span><span class="chev" aria-hidden="true">▾</span></button><button class="step" id="p-next" type="button" aria-label="Next preset">▶</button></div>
+      <div class="lcd idle" id="readout" role="status" aria-live="off"><div class="ro-l"><div id="ro-sec"></div><div id="ro-heard"></div></div><div id="ro-val"></div></div>
+      <div class="scope" title="Optional: needs a scope feed from the engine"><span>optional · live scope</span></div>`;
+    return hd;
+  }
+  const hd = header();
+  const nPresets = byKey.preset.max + 1;
+  $("#p-prev", hd).onclick = () => setValue("preset", (get("preset") + nPresets - 1) % nPresets);
+  $("#p-next", hd).onclick = () => setValue("preset", (get("preset") + 1) % nPresets);
+  $("#p-name", hd).onclick = e => openMenu(e.currentTarget, byKey.infect_target.options, get("preset"), i => setValue("preset", i), 3, true);
+  reg("preset", () => { $(".pn", hd).textContent = String(get("preset") + 1).padStart(2, "0") + "  " + byKey.infect_target.options[get("preset")]; });
+
+  /* Assemble the page */
+  const stage = $("#stage"); stage.innerHTML = "";
+  const panel = h("main", "panel");
+  const mk = (cls, ...c) => { const d = h("div", cls); d.append(...c); return d; };
+  panel.append(
+    mk("prow r1", S.osc1, S.osc2, S.mixer, S.filter1),
+    mk("mid", mk("left", mk("prow r2", S.filter2, S.fenv, S.aenv), mk("prow r3", S.lfo1, S.lfo2, S.matrix)), S.infection),
+    mk("prow r4", S.arp, S.fx, S.global));
+  stage.append(h("div", "mold"), hd, panel);
+
+  /* anything the layout forgot goes to a "More" panel rather than being unreachable */
+  const missing = bridge.params.filter(p => !placed.has(p.key));
+  if (missing.length) {
+    console.warn("[pathogen-ui] parameters not placed in LAYOUT:", missing.map(p => p.key));
+    const more = section({ id: "more", title: "More", items: [ROW(...missing.map(p => (p.type === "enum" ? (p.options.length <= 6 ? SEG(p.key, { cap: p.short_name }) : SEL(p.key, { cap: p.short_name })) : K(p.key, "sm"))))] });
+    panel.append(more);
+  }
+
+  /* ---------------------------------------------------------------- refresh */
+  let vizQueued = false;
+  function queueViz() { if (vizQueued) return; vizQueued = true; requestAnimationFrame(() => { vizQueued = false; vizzes.forEach(z => { if (z.dirty) { z.dirty = false; z.draw(); } }); }); }
+  function refresh(key) {
+    (widgets[key] || []).forEach(f => f());
+    vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz();
+    if (key === "filter_route") applyDisabled();
+    if (/^(mod\d_(src|dst|amt)|lfo_cutoff|lfo_pw)$/.test(key)) refreshAllKnobs();
+    if (key === "infect" || key === "infect_target") { refreshAllKnobs(); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); }
+    if (key === hoverKey) readout(key); else if (!hoverKey) readoutIdle();
+  }
+  function applyDisabled() {                                // Filter 2 controls do nothing when routing is Off; balance only matters for Par/Split
+    const r = get("filter_route");
+    const set = (k, off) => document.querySelectorAll(`.ctl[data-key="${k}"]`).forEach(e => { e.classList.toggle("disabled", off); e.querySelectorAll("button,[tabindex]").forEach(b => (b.tabIndex = off ? -1 : b.tabIndex)); });
+    ["cutoff2", "resonance2", "filter2_mode"].forEach(k => set(k, r === 0)); set("filter_bal", r < 2);
+  }
+  function refreshAllKnobs() { Object.keys(widgets).forEach(k => { if ((byKey[k] && byKey[k].morphs) || /mod\d_amt|lfo/.test(k)) widgets[k].forEach(f => f()); }); if (hoverKey) readout(hoverKey); }
+  function refreshAll() { Object.keys(widgets).forEach(k => widgets[k].forEach(f => f())); vizzes.forEach(z => z.draw()); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); applyDisabled(); readoutIdle(true); }
+
+  /* ---------------------------------------------------------------- mutate: "what changed" */
+  let mutUntil = 0, mutKeys = new Set(), mutTimer = 0;
+  function startMutate() { mutUntil = performance.now() + 900; mutKeys = new Set(); stage.classList.add("mutating"); clearTimeout(mutTimer); mutTimer = setTimeout(endMutate, 1000); }
+  function endMutate() {
+    stage.classList.remove("mutating");
+    const mc = $(".mutate .mc"); if (mc) mc.textContent = mutKeys.size ? mutKeys.size + " changed" : "no change";
+    setTimeout(() => { const c = $(".mutate .mc"); if (c) c.textContent = ""; }, 4000);
+  }
+  function flash(key) {
+    document.querySelectorAll(`[data-key="${key}"]`).forEach(e => { e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); setTimeout(() => e.classList.remove("flash"), 950); });
+  }
+  bridge.onChange((key, v, origin) => {
+    if (origin !== "ui") {
+      if (key === "preset" || key === "infect_target") { /* fallthrough */ }
+      if (performance.now() < mutUntil && key !== "mutate") { mutKeys.add(key); flash(key); }
+    }
+    if (origin === "preset") { widgets[key] && widgets[key].forEach(f => f()); vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz(); return; }
+    refresh(key);
+  });
+  if (bridge.ready) bridge.ready.then(refreshAll);
+  bridge.onChange((k, v, o) => { if (o === "ui" && k === "preset") setTimeout(refreshAll, 0); });
+
+  /* ---------------------------------------------------------------- colony (Infect visual) */
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function colony(cv) {
+    colCv = cv; cx2 = cv.getContext("2d");
+    const r = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+    cells = [];
+    for (let i = 0; i < 150; i++) {
+      const a = i * 2.39996, d = Math.sqrt((i + .5) / 150) * 0.86;
+      cells.push({ x: .5 + Math.cos(a) * d * .5 + (r() - .5) * .03, y: .5 + Math.sin(a) * d * .5 + (r() - .5) * .03, r: .018 + r() * .02, ph: r() * 6.28, jit: r() });
+    }
+  }
+  function drawColony(t) {
+    if (!cx2) return; const W = colCv.width, c = cx2;
+    const host = css("--host"), spore = css("--spore"), I = infectAmt(), seed = get("infect_target");
+    const ox = .5 + .5 * Math.cos(seed * 2.4), oy = .5 + .5 * Math.sin(seed * 2.4);        // where the strain enters the dish
+    let maxd = 0; cells.forEach(k => { k.d = Math.hypot(k.x - ox, k.y - oy); maxd = Math.max(maxd, k.d); });
+    c.clearRect(0, 0, W, W);
+    c.save(); c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 3, 0, 6.2832); c.clip();
+    const g = c.createRadialGradient(W * .4, W * .38, 10, W / 2, W / 2, W / 2); g.addColorStop(0, css("--dish-0")); g.addColorStop(1, css("--dish-1")); c.fillStyle = g; c.fillRect(0, 0, W, W);
+    const front = I * (maxd + .12);
+    cells.forEach(k => {
+      const sick = k.d + k.jit * .1 < front, wob = reduceMotion ? 0 : Math.sin((t || 0) / 700 + k.ph) * .004;
+      const x = (k.x + wob) * W, y = (k.y + wob) * W, rr = k.r * W * (sick ? 1.08 : 1);
+      c.beginPath(); c.arc(x, y, rr, 0, 6.2832);
+      c.fillStyle = sick ? spore + "cc" : host + "55"; c.fill();
+      c.lineWidth = 2; c.strokeStyle = sick ? spore : host; c.stroke();
+      c.beginPath(); c.arc(x, y, rr * (sick ? .22 : .35), 0, 6.2832); c.fillStyle = sick ? "#fff" : host; c.globalAlpha = .75; c.fill(); c.globalAlpha = 1;
+      if (sick) { c.beginPath(); c.moveTo(x - rr * .9, y - rr * .9); c.lineTo(x + rr * .9, y + rr * .9); c.moveTo(x + rr * .9, y - rr * .9); c.lineTo(x - rr * .9, y + rr * .9); c.lineWidth = 1.5; c.strokeStyle = "#1a0620"; c.stroke(); }   // infected cells are also marked by a cross, not colour alone
+    });
+    c.restore();
+    c.lineWidth = 5; c.strokeStyle = css("--line-hi"); c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 3, 0, 6.2832); c.stroke();
+    c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 14, 3.5, 4.5); c.stroke();
+  }
+  if (!reduceMotion) { const loop = t => { if (document.visibilityState === "visible" && (infectAmt() > 0 || !loop.s)) { loop.s = 1; drawColony(t); } setTimeout(() => requestAnimationFrame(loop), 90); }; requestAnimationFrame(loop); }
+
+  /* ---------------------------------------------------------------- layout mode + scaling */
+  function fit() {
+    const q = new URLSearchParams(location.search).get("layout");
+    layoutMode = q === "stacked" || q === "plugin" ? q : (bridge.kind === "schwung" || innerWidth < 760) ? "stacked" : "plugin";
+    document.body.classList.toggle("stacked", layoutMode === "stacked");
+    if (layoutMode === "stacked") { scale = 1; stage.style.transform = ""; return; }
+    scale = Math.min(innerWidth / 1200, innerHeight / 720);
+    stage.style.transform = `translate(${(innerWidth - 1200 * scale) / 2}px,${(innerHeight - 720 * scale) / 2}px) scale(${scale})`;
+  }
+  addEventListener("resize", () => { closeMenu(); fit(); });
+  fit(); refreshAll();
+  window.PathogenUI = { refreshAll, setValue, placed, missing: missing.map(p => p.key) };
+})();

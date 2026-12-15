@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathogen</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- #stage is 1200x720 design px, scaled to fit (plugin) or a stacked scrolling column (?layout=stacked, Move remote UI) -->
+<div id="stage"></div>
+<script type="module">
+  // In the plugin, JUCE injects window.__JUCE__ and serves its frontend helper (an ES module).
+  // The Move's web_ui.html sets PATHOGEN_UI_BASE because its files live in a subfolder.
+  const base = window.PATHOGEN_UI_BASE || "";
+  if (window.__JUCE__) {
+    window.Juce = await import("./juce/index.js");
+    const log = window.Juce.getNativeFunction("log");
+    addEventListener("error", e => log("error: " + e.message + " (" + e.filename + ":" + e.lineno + ")"));
+    addEventListener("unhandledrejection", e => log("error: " + e.reason));
+  }
+  const scripts = ["parameters.js", "bridge.js", "fmt.js", "viz.js", "app.js"];
+  if (new URLSearchParams(location.search).has("selftest")) scripts.push("selftest.js");
+  for (const src of scripts)
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = base + src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("failed to load " + src));
+      document.body.append(s);
+    });
+</script>
+</body>
+</html>

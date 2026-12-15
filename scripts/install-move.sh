@@ -10,6 +10,7 @@ DEST=/data/UserData/schwung/modules/sound_generators/pathogen
 [ -f "$ROOT/dist/pathogen/dsp.so" ] || { echo "run scripts/build-move.sh first" >&2; exit 1; }
 echo "=== Installing to ableton@$HOST:$DEST ==="
 ssh "ableton@$HOST" "mkdir -p $DEST/.incoming"
-scp -q "$ROOT"/dist/pathogen/* "ableton@$HOST:$DEST/.incoming/"
-ssh "ableton@$HOST" "cd $DEST && for f in .incoming/*; do mv -f \"\$f\" ./; done && rmdir .incoming && chmod -R a+rw $DEST && ls -l $DEST"
+scp -q -r "$ROOT"/dist/pathogen/* "ableton@$HOST:$DEST/.incoming/"
+# Folders (ui/) are replaced whole; mv would otherwise nest the new one inside the old.
+ssh "ableton@$HOST" "cd $DEST && for f in .incoming/*; do n=\$(basename \"\$f\"); [ -d \"\$f\" ] && rm -rf \"./\$n\"; mv -f \"\$f\" ./; done && rmdir .incoming && chmod -R a+rw $DEST && ls -l $DEST"
 echo "Installed. Rescan modules (or restart Schwung) to load the new version."
