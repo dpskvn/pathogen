@@ -25,11 +25,11 @@ enum class ParamKind : uint8_t {
 //  X(Id, key, name, shortName, min, max, default, kind, optionsArray, unit)
 #define PATHOGEN_PARAM_LIST(X)                                                                      \
     /* ---- Oscillator 1 ---- */                                                                    \
-    X(Osc1Shape,    "osc1_shape",   "Osc 1 Shape",     "Shape",  0,   127, 64,  Continuous, nullptr,       nullptr) \
+    X(Osc1Shape,    "osc1_shape",   "Osc 1 Shape",     "Wave1",  0,   127, 64,  Continuous, nullptr,       nullptr) \
     X(Osc1Pw,       "osc1_pw",      "Osc 1 Pulse Wid", "PW",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(Osc1Semi,     "osc1_semi",    "Osc 1 Semitone",  "Semi",   -24, 24,  0,   Stepped,    nullptr,       "st")    \
     /* ---- Oscillator 2 ---- */                                                                    \
-    X(Osc2Shape,    "osc2_shape",   "Osc 2 Shape",     "Shape",  0,   127, 64,  Continuous, nullptr,       nullptr) \
+    X(Osc2Shape,    "osc2_shape",   "Osc 2 Shape",     "Wave2",  0,   127, 64,  Continuous, nullptr,       nullptr) \
     X(Osc2Pw,       "osc2_pw",      "Osc 2 Pulse Wid", "PW",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(Osc2Semi,     "osc2_semi",    "Osc 2 Semitone",  "Semi",   -24, 24,  0,   Stepped,    nullptr,       "st")    \
     X(Osc2Detune,   "osc2_detune",  "Osc 2 Detune",    "Detune", 0,   127, 20,  Continuous, nullptr,       nullptr) \
@@ -67,14 +67,14 @@ enum class ParamKind : uint8_t {
     X(VelAmp,       "vel_amp",      "Vel > Amp",       "Vel",    0,   127, 64,  Continuous, nullptr,       nullptr) \
     /* ---- LFO ---- */                                                                             \
     X(LfoRate,      "lfo_rate",     "LFO Rate",        "Rate",   0,   127, 70,  Continuous, nullptr,       nullptr) \
-    X(LfoShape,     "lfo_shape",    "LFO Shape",       "Shape",  0,   4,   0,   Choice,     kOptLfoShape,  nullptr) \
+    X(LfoShape,     "lfo_shape",    "LFO Shape",       "Wave",   0,   4,   0,   Choice,     kOptLfoShape,  nullptr) \
     X(LfoSync,      "lfo_sync",     "LFO Key Sync",    "Sync",   0,   1,   1,   Choice,     kOptLfoSync,   nullptr) \
     X(LfoPitch,     "lfo_pitch",    "LFO > Pitch",     "Pitch",  0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(LfoCutoff,    "lfo_cutoff",   "LFO > Cutoff",    "Cutoff", -64, 63,  0,   Continuous, nullptr,       nullptr) \
     X(LfoPw,        "lfo_pw",       "LFO > PW",        "PW",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     /* ---- LFO 2 (mod matrix source) ---- */                                                       \
     X(Lfo2Rate,     "lfo2_rate",    "LFO 2 Rate",      "Rate",   0,   127, 50,  Continuous, nullptr,       nullptr) \
-    X(Lfo2Shape,    "lfo2_shape",   "LFO 2 Shape",     "Shape",  0,   4,   1,   Choice,     kOptLfoShape,  nullptr) \
+    X(Lfo2Shape,    "lfo2_shape",   "LFO 2 Shape",     "Wave",   0,   4,   1,   Choice,     kOptLfoShape,  nullptr) \
     X(Lfo2Sync,     "lfo2_sync",    "LFO 2 Key Sync",  "Sync",   0,   1,   0,   Choice,     kOptLfoSync,   nullptr) \
     /* ---- Mod matrix ---- */                                                                      \
     X(Mod1Src,      "mod1_src",     "Mod 1 Source",    "Src1",   0,   9,   0,   Choice,     kOptModSrc,    nullptr) \

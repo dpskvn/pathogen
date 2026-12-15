@@ -41,10 +41,19 @@ const char* const kMutateOptions[] = {"-", "Go!"};
 
 const char* knobKey(int k) { return k == kMutateKnob ? "mutate" : kParamInfo[k].key; }
 
+// One knob slot. Slots a page leaves out are empty (kNone): a plain int array
+// would zero-fill them, and 0 is a real parameter (Osc 1 Shape).
+struct Slot {
+    int id = kNone;
+    constexpr Slot() = default;
+    constexpr Slot(int i) : id(i) {} // NOLINT: implicit, so the table below reads as a list of ids
+    constexpr operator int() const { return id; }
+};
+
 struct Level {
     const char* id;
     const char* name;
-    int knobs[16]; // entries 8..15 are a second knob page
+    Slot knobs[16]; // entries 8..15 are a second knob page
 };
 
 const Level kLevels[] = {

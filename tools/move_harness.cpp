@@ -84,6 +84,36 @@ int main(int argc, char** argv) {
     n = api->get_param(inst, "ui_hierarchy", buf, sizeof buf);
     CHECK(n > 0, "ui_hierarchy length %d", n);
     dump(outDir, "ui_hierarchy.json", buf);
+    {
+        // No page may list the same knob twice (an unfilled slot once leaked as
+        // a copy of parameter 0 on every page).
+        int pages = 0, dupes = 0;
+        for (const char* p = strstr(buf, "\"knobs\":["); p; p = strstr(p, "\"knobs\":[")) {
+            p += 9;
+            const char* end = strchr(p, ']');
+            if (!end) break;
+            char seen[16][32];
+            int nSeen = 0;
+            for (const char* q = p; q < end;) {
+                const char* a = strchr(q, '"');
+                if (!a || a >= end) break;
+                const char* b = strchr(a + 1, '"');
+                if (!b || b >= end) break;
+                char key[32];
+                snprintf(key, sizeof key, "%.*s", (int)(b - a - 1), a + 1);
+                for (int i = 0; i < nSeen; ++i)
+                    if (strcmp(seen[i], key) == 0) {
+                        ++dupes;
+                        printf("  page %d lists %s twice\n", pages, key);
+                    }
+                if (nSeen < 16) snprintf(seen[nSeen++], sizeof seen[0], "%s", key);
+                q = b + 1;
+            }
+            ++pages;
+            p = end;
+        }
+        CHECK(pages > 0 && dupes == 0, "ui_hierarchy: %d duplicated knobs across %d pages", dupes, pages);
+    }
     printf("ui_hierarchy: %d bytes\n", n);
 
     // Small buffers must fail cleanly, not truncate.
