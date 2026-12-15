@@ -1,0 +1,21 @@
+{
+    "id": "pathogen",
+    "name": "Pathogen",
+    "abbrev": "PATHO",
+    "version": "0.3.0",
+    "api_version": 2,
+    "description": "Virtual analog synth: morphing oscillators, sync, FM, dual filters, unison, mod matrix, arpeggiator",
+    "author": "dpaskvan",
+    "license": "Proprietary",
+    "dsp": "dsp.so",
+    "component_type": "sound_generator",
+    "capabilities": {
+        "audio_out": true,
+        "audio_in": false,
+        "midi_in": true,
+        "midi_out": false,
+        "aftertouch": true,
+        "chainable": true,
+        "component_type": "sound_generator"
+    }
+}

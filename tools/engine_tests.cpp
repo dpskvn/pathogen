@@ -1,0 +1,267 @@
+// engine-tests: behavioural tests for the core engine (unison, arp, mono,
+// mod matrix) plus a randomized parameter fuzz that checks the output stays
+// finite and bounded.
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+#include "pathogen/Engine.h"
+#include "pathogen/Presets.h"
+
+using namespace pathogen;
+
+static int failures = 0;
+#define CHECK(cond, ...)                                                                                   \
+    do {                                                                                                   \
+        if (!(cond)) {                                                                                     \
+            std::printf("  FAIL %s:%d: ", __FILE__, __LINE__);                                             \
+            std::printf(__VA_ARGS__);                                                                      \
+            std::printf("\n");                                                                             \
+            ++failures;                                                                                    \
+        }                                                                                                  \
+    } while (0)
+
+static float L[128], R[128];
+
+static void run(Engine& e, int samples) {
+    while (samples > 0) {
+        const int n = samples < 128 ? samples : 128;
+        e.process(L, R, n);
+        samples -= n;
+    }
+}
+
+static int gatedWith(const Engine& e, int note) {
+    int c = 0;
+    for (int i = 0; i < e.polyphony(); ++i) c += (e.voice(i).gate && e.voice(i).note == note) ? 1 : 0;
+    return c;
+}
+
+static int gatedNote(const Engine& e) {
+    for (int i = 0; i < e.polyphony(); ++i)
+        if (e.voice(i).gate) return e.voice(i).note;
+    return -1;
+}
+
+static void testUnisonPoly() {
+    std::printf("unison (poly)\n");
+    Engine e;
+    e.prepare(44100.f);
+    e.setPolyphony(8);
+    e.setParam(Unison, 4);
+    e.noteOn(60, 100);
+    run(e, 256);
+    CHECK(gatedWith(e, 60) == 4, "note 60 should use 4 voices, got %d", gatedWith(e, 60));
+    e.noteOn(64, 100);
+    run(e, 256);
+    CHECK(gatedWith(e, 64) == 4 && e.activeVoices() == 8, "second note: %d voices, %d active", gatedWith(e, 64),
+          e.activeVoices());
+    e.noteOn(67, 100);
+    run(e, 256);
+    CHECK(gatedWith(e, 67) == 4, "third note should steal 4 voices, got %d", gatedWith(e, 67));
+    CHECK(gatedWith(e, 60) == 0, "oldest note should have been stolen, still %d", gatedWith(e, 60));
+    CHECK(gatedWith(e, 64) == 4, "middle note should survive, got %d", gatedWith(e, 64));
+}
+
+static void testUnisonMono() {
+    std::printf("unison (mono)\n");
+    Engine e;
+    e.prepare(44100.f);
+    e.setParam(VoiceMode, kMono);
+    e.setParam(Unison, 3);
+    e.noteOn(60, 100);
+    run(e, 256);
+    CHECK(gatedWith(e, 60) == 3, "mono unison voices %d", gatedWith(e, 60));
+    e.noteOn(62, 100);
+    run(e, 256);
+    CHECK(gatedWith(e, 62) == 3 && e.activeVoices() == 3, "mono second note: %d gated, %d active",
+          gatedWith(e, 62), e.activeVoices());
+    e.noteOff(62);
+    run(e, 256);
+    CHECK(gatedWith(e, 60) == 3, "fall back to held note: %d", gatedWith(e, 60));
+    e.noteOff(60);
+    run(e, 256);
+    CHECK(gatedNote(e) == -1, "all released");
+}
+
+// Records the arp's note at each step onset; returns the onset sample positions.
+static std::vector<int> recordArp(Engine& e, int steps, std::vector<int>& notes) {
+    std::vector<int> onsets;
+    int last = -1, t = 0;
+    while ((int)notes.size() < steps && t < 44100 * 20) {
+        e.process(L, R, 16);
+        t += 16;
+        const int n = gatedNote(e);
+        if (n >= 0 && n != last) {
+            notes.push_back(n);
+            onsets.push_back(t);
+        }
+        if (n < 0 && last >= 0) last = -1; // gap between steps
+        else last = n;
+    }
+    return onsets;
+}
+
+static void testArp() {
+    std::printf("arpeggiator\n");
+    {
+        Engine e;
+        e.prepare(44100.f);
+        e.setTempo(120.f);
+        e.setParam(ArpMode, kArpUp);
+        e.setParam(ArpRate, 3); // 1/16
+        e.setParam(ArpGate, 64);
+        e.noteOn(67, 100);
+        e.noteOn(60, 100);
+        e.noteOn(64, 100);
+        std::vector<int> notes;
+        std::vector<int> onsets = recordArp(e, 7, notes);
+        const int want[7] = {60, 64, 67, 60, 64, 67, 60};
+        bool ok = notes.size() == 7;
+        for (size_t i = 0; ok && i < 7; ++i) ok = notes[i] == want[i];
+        CHECK(ok, "Up pattern wrong");
+        if (onsets.size() >= 7) {
+            const double step = (onsets[6] - onsets[0]) / 6.0;
+            CHECK(std::fabs(step - 5512.5) < 16.0, "1/16 at 120 BPM should be 5512.5 samples, got %.1f", step);
+        }
+        e.noteOff(60);
+        e.noteOff(64);
+        e.noteOff(67);
+        run(e, 44100);
+        CHECK(gatedNote(e) == -1 && e.activeVoices() == 0, "arp should stop when keys are released");
+    }
+    {
+        Engine e;
+        e.prepare(44100.f);
+        e.setParam(ArpMode, kArpUpDown);
+        e.setParam(ArpOctaves, 2);
+        e.setParam(ArpGate, 64);
+        e.noteOn(60, 100);
+        e.noteOn(64, 100);
+        std::vector<int> notes;
+        recordArp(e, 8, notes);
+        const int want[8] = {60, 64, 72, 76, 72, 64, 60, 64};
+        bool ok = notes.size() == 8;
+        for (size_t i = 0; ok && i < 8; ++i) ok = notes[i] == want[i];
+        CHECK(ok, "UpDown x2 pattern wrong");
+    }
+    {
+        Engine e;
+        e.prepare(44100.f);
+        e.setParam(ArpMode, kArpUp);
+        e.setParam(ArpHold, 1);
+        e.noteOn(60, 100);
+        e.noteOn(63, 100);
+        e.noteOff(60);
+        e.noteOff(63);
+        run(e, 44100);
+        CHECK(gatedNote(e) >= 0 || e.activeVoices() > 0, "hold should keep the arp running");
+        e.noteOn(70, 100); // new gesture replaces the latched chord
+        e.noteOff(70);
+        run(e, 11025); // let the step that was already sounding finish
+        std::vector<int> notes;
+        recordArp(e, 3, notes);
+        bool ok = notes.size() == 3;
+        for (int n : notes) ok = ok && n == 70;
+        CHECK(ok, "new chord should replace latched one");
+        e.setParam(ArpHold, 0);
+        run(e, 44100);
+        CHECK(e.activeVoices() == 0, "turning hold off with no keys down should stop the arp");
+    }
+}
+
+static void testMatrixAndRouting() {
+    std::printf("mod matrix + filter routing\n");
+    for (int route = 0; route < 4; ++route) {
+        Engine e;
+        e.prepare(44100.f);
+        e.setParam(FilterRoute, route);
+        e.setParam(Mod1Src, kSrcFEnv);
+        e.setParam(Mod1Dst, kDstFm);
+        e.setParam(Mod1Amt, 63);
+        e.noteOn(48, 100);
+        double sum = 0;
+        for (int b = 0; b < 100; ++b) {
+            e.process(L, R, 128);
+            for (int i = 0; i < 128; ++i) sum += L[i] * L[i];
+        }
+        CHECK(sum > 1.0 && std::isfinite(sum), "route %d produced no / bad output (%f)", route, sum);
+    }
+}
+
+static void testFuzz() {
+    std::printf("fuzz (random patches, notes, wheels)\n");
+    uint32_t s = 12345;
+    auto rnd = [&]() {
+        s ^= s << 13;
+        s ^= s >> 17;
+        s ^= s << 5;
+        return s;
+    };
+    for (int trial = 0; trial < 300; ++trial) {
+        Engine e;
+        e.prepare(trial % 3 == 0 ? 48000.f : 44100.f);
+        e.setPolyphony(1 + (int)(rnd() % 16));
+        e.setTempo(40.f + (float)(rnd() % 200));
+        for (int i = 0; i < kNumParams; ++i) {
+            const ParamInfo& p = kParamInfo[i];
+            e.setParam(i, p.min + (int)(rnd() % (uint32_t)(p.max - p.min + 1)));
+        }
+        float peak = 0.f;
+        bool finite = true;
+        for (int b = 0; b < 200; ++b) {
+            const uint32_t r = rnd();
+            if (r % 7 == 0) e.noteOn((int)(rnd() % 128), 1 + (int)(rnd() % 127));
+            if (r % 9 == 0) e.noteOff((int)(rnd() % 128));
+            if (r % 23 == 0) e.pitchBend((int)(rnd() % 16384) - 8192);
+            if (r % 29 == 0) e.modWheel((int)(rnd() % 128));
+            if (r % 31 == 0) e.channelPressure((int)(rnd() % 128));
+            if (r % 13 == 0) {
+                const int id = (int)(rnd() % kNumParams);
+                const ParamInfo& p = kParamInfo[id];
+                e.setParam(id, p.min + (int)(rnd() % (uint32_t)(p.max - p.min + 1)));
+            }
+            const int n = 1 + (int)(rnd() % 128);
+            e.process(L, R, n);
+            for (int i = 0; i < n; ++i) {
+                finite = finite && std::isfinite(L[i]) && std::isfinite(R[i]);
+                peak = std::fmax(peak, std::fmax(std::fabs(L[i]), std::fabs(R[i])));
+            }
+        }
+        CHECK(finite && peak <= 1.0001f, "trial %d: finite=%d peak=%f", trial, (int)finite, peak);
+        if (!finite) break;
+    }
+}
+
+static void testPresets() {
+    std::printf("presets\n");
+    for (int p = 0; p < kNumPresets; ++p) {
+        Engine e;
+        e.prepare(44100.f);
+        applyPreset(e, p);
+        e.noteOn(48, 100);
+        e.noteOn(55, 100);
+        double sum = 0;
+        for (int b = 0; b < 200; ++b) {
+            e.process(L, R, 128);
+            for (int i = 0; i < 128; ++i) sum += (double)L[i] * L[i] + (double)R[i] * R[i];
+        }
+        CHECK(sum > 0.5 && std::isfinite(sum), "preset %s is silent or broken (%f)", kPresets[p].name, sum);
+    }
+}
+
+int main() {
+    testUnisonPoly();
+    testUnisonMono();
+    testArp();
+    testMatrixAndRouting();
+    testPresets();
+    testFuzz();
+    if (failures) {
+        std::printf("%d failure(s)\n", failures);
+        return 1;
+    }
+    std::printf("all engine tests passed\n");
+    return 0;
+}

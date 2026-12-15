@@ -1,0 +1,63 @@
+{
+    "title": "Pathogen",
+    "children": [
+        {
+            "title": "Overview",
+            "lines": [
+                "Virtual analog synth",
+                "2 osc + sub + noise",
+                "Drive, dual filters",
+                "2 LFOs, mod matrix",
+                "Unison, arpeggiator",
+                "12 voices"
+            ]
+        },
+        {
+            "title": "Shape knob",
+            "lines": [
+                "0   sine",
+                "32  triangle",
+                "64  saw",
+                "127 pulse",
+                "Values morph between"
+            ]
+        },
+        {
+            "title": "Main page",
+            "lines": [
+                "Cutoff Reso Env Sat",
+                "Shape1 Shape2",
+                "Detune FM"
+            ]
+        },
+        {
+            "title": "Filter routing",
+            "lines": [
+                "Off: filter 1 only",
+                "Ser: 1 into 2",
+                "Par: 1 and 2 mixed",
+                "Splt: osc1 > F1,",
+                "      osc2 > F2",
+                "F.Bal mixes Par/Splt"
+            ]
+        },
+        {
+            "title": "Mod matrix",
+            "lines": [
+                "3 slots: Src Dst Amt",
+                "Src: LFO1 LFO2 FEnv",
+                "AEnv Velo Key ModW",
+                "AT Rand",
+                "Pad pressure = AT"
+            ]
+        },
+        {
+            "title": "Arpeggiator",
+            "lines": [
+                "Follows Move tempo",
+                "Hold latches chords",
+                "Unison: Global page"
+            ]
+        }
+    ]
+}

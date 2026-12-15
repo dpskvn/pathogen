@@ -1,0 +1,147 @@
+#include "PluginProcessor.h"
+
+#include <cmath>
+
+#include "pathogen/Presets.h"
+
+using namespace pathogen;
+
+namespace {
+constexpr int kDesktopPolyphony = 16;
+}
+
+PathogenProcessor::PathogenProcessor()
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts(*this, nullptr, "PATHOGEN", createLayout()) {
+    for (int i = 0; i < kNumParams; ++i) raw[(size_t)i] = apvts.getRawParameterValue(kParamInfo[i].key);
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout PathogenProcessor::createLayout() {
+    // Built from the shared parameter table, so it always matches the Move module.
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    for (int i = 0; i < kNumParams; ++i) {
+        const ParamInfo& p = kParamInfo[i];
+        const juce::ParameterID id{p.key, 1};
+        if (p.kind == ParamKind::Choice) {
+            juce::StringArray options;
+            for (int k = 0; k <= p.max - p.min; ++k) options.add(p.options[k]);
+            layout.add(std::make_unique<juce::AudioParameterChoice>(id, p.name, options, p.def - p.min));
+        } else {
+            auto attrs = juce::AudioParameterIntAttributes{};
+            if (p.unit) attrs = attrs.withLabel(p.unit);
+            layout.add(std::make_unique<juce::AudioParameterInt>(id, p.name, p.min, p.max, p.def, attrs));
+        }
+    }
+    return layout;
+}
+
+bool PathogenProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
+    const auto out = layouts.getMainOutputChannelSet();
+    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+}
+
+void PathogenProcessor::prepareToPlay(double sampleRate, int) {
+    engine.prepare((float)sampleRate);
+    engine.setPolyphony(kDesktopPolyphony);
+    syncParams();
+}
+
+void PathogenProcessor::syncParams() {
+    for (int i = 0; i < kNumParams; ++i) {
+        const int v = (int)std::lround(raw[(size_t)i]->load(std::memory_order_relaxed));
+        // Choice parameters report their index; the table's range starts at min.
+        engine.setParam(i, kParamInfo[i].kind == ParamKind::Choice ? v + kParamInfo[i].min : v);
+    }
+}
+
+void PathogenProcessor::handleMidi(const juce::MidiMessage& m) {
+    if (m.isNoteOn()) engine.noteOn(m.getNoteNumber(), m.getVelocity());
+    else if (m.isNoteOff()) engine.noteOff(m.getNoteNumber());
+    else if (m.isPitchWheel()) engine.pitchBend(m.getPitchWheelValue() - 8192);
+    else if (m.isSustainPedalOn()) engine.sustainPedal(true);
+    else if (m.isSustainPedalOff()) engine.sustainPedal(false);
+    else if (m.isAllNotesOff()) engine.allNotesOff();
+    else if (m.isAllSoundOff()) engine.allSoundOff();
+    else if (m.isController() && m.getControllerNumber() == 1) engine.modWheel(m.getControllerValue());
+    else if (m.isChannelPressure()) engine.channelPressure(m.getChannelPressureValue());
+    else if (m.isAftertouch()) engine.polyPressure(m.getNoteNumber(), m.getAfterTouchValue());
+}
+
+void PathogenProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
+    juce::ScopedNoDenormals noDenormals;
+    syncParams(); // engine ignores values that did not change
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+            if (auto bpm = pos->getBpm()) engine.setTempo((float)*bpm);
+
+    const int numSamples = buffer.getNumSamples();
+    const int numCh = buffer.getNumChannels();
+    if (numCh == 0) return;
+    float* L = buffer.getWritePointer(0);
+    float* R = numCh > 1 ? buffer.getWritePointer(1) : nullptr;
+
+    // Mono output: render the right channel into a scratch buffer and fold it in.
+    float scratch[512];
+
+    auto render = [&](int start, int len) {
+        while (len > 0) {
+            if (R) {
+                engine.process(L + start, R + start, len);
+                return;
+            }
+            const int n = len < 512 ? len : 512;
+            engine.process(L + start, scratch, n);
+            for (int i = 0; i < n; ++i) L[start + i] = 0.5f * (L[start + i] + scratch[i]);
+            start += n;
+            len -= n;
+        }
+    };
+
+    int pos = 0;
+    for (const auto meta : midi) {
+        const int at = juce::jlimit(0, numSamples, meta.samplePosition);
+        if (at > pos) {
+            render(pos, at - pos);
+            pos = at;
+        }
+        handleMidi(meta.getMessage());
+    }
+    if (pos < numSamples) render(pos, numSamples - pos);
+    for (int ch = 2; ch < numCh; ++ch) buffer.clear(ch, 0, numSamples);
+}
+
+int PathogenProcessor::getNumPrograms() { return kNumPresets; }
+
+const juce::String PathogenProcessor::getProgramName(int index) {
+    return (index >= 0 && index < kNumPresets) ? juce::String(kPresets[index].name) : juce::String();
+}
+
+void PathogenProcessor::setCurrentProgram(int index) {
+    if (index < 0 || index >= kNumPresets) return;
+    currentProgram = index;
+    int values[kNumParams];
+    presetValues(index, values);
+    // Go through the parameters (not the engine) so the host and UI see the change.
+    for (int i = 0; i < kNumParams; ++i)
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(kParamInfo[i].key))) {
+            const int v = kParamInfo[i].kind == ParamKind::Choice ? values[i] - kParamInfo[i].min : values[i];
+            p->setValueNotifyingHost(p->convertTo0to1((float)v));
+        }
+}
+
+juce::AudioProcessorEditor* PathogenProcessor::createEditor() {
+    // Prototype: the host-drawn generic editor. A custom UI comes later.
+    return new juce::GenericAudioProcessorEditor(*this);
+}
+
+void PathogenProcessor::getStateInformation(juce::MemoryBlock& destData) {
+    auto state = apvts.copyState();
+    if (auto xml = state.createXml()) copyXmlToBinary(*xml, destData);
+}
+
+void PathogenProcessor::setStateInformation(const void* data, int sizeInBytes) {
+    if (auto xml = getXmlFromBinary(data, sizeInBytes))
+        if (xml->hasTagName(apvts.state.getType())) apvts.replaceState(juce::ValueTree::fromXml(*xml));
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PathogenProcessor(); }
