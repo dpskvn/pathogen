@@ -1,5 +1,7 @@
 # Pathogen
 
+![The Pathogen plugin window](assets/screenshot.png)
+
 A virtual analog synth inspired by late-90s German VA flagships (not an emulation),
 with one C++ core shared by:
 
