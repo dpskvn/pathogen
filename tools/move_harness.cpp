@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "../move/schwung_api.h"
 #include "rt_tripwire.h"
@@ -95,6 +96,7 @@ static void dump(const char* dir, const char* name, const char* text) {
     char path[1024];
     snprintf(path, sizeof path, "%s/%s", dir, name);
     FILE* f = fopen(path, "w");
+    CHECK(f, "cannot write %s", path);
     if (!f) return;
     fputs(text, f);
     fclose(f);
@@ -116,6 +118,7 @@ int main(int argc, char** argv) {
         return 2;
     }
     const char* outDir = argc > 2 ? argv[2] : nullptr;
+    if (outDir) mkdir(outDir, 0755); // an existing folder is fine
     void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!so) {
         fprintf(stderr, "dlopen: %s\n", dlerror());
