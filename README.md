@@ -97,7 +97,7 @@ cmake -S . -B build/native -G Ninja -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build
 ./scripts/install-move.sh          # MOVE_HOST=... to override move.local
 ./scripts/bench-move.sh            # run the benchmark on the device
 
-# macOS installer from a plugin build (unsigned unless MAC_SIGN=1, see RELEASING.md)
+# macOS installer from a plugin build (unsigned unless MAC_SIGN=1)
 ./scripts/package-mac.sh build/plugin/plugin/Pathogen_artefacts/Release
 ```
 
@@ -113,8 +113,9 @@ install Pathogen with Schwung Manager, or download `pathogen-module.tar.gz` from
 
 ## Releases and CI
 
-Every push is built and tested on Linux, macOS and Windows; tagging `vX.Y.Z` publishes a release.
-The version lives in `VERSION`. See [RELEASING.md](RELEASING.md).
+Every push is built and tested on Linux, macOS and Windows. `scripts/release.sh X.Y.Z` bumps
+`VERSION` (the single version source), tags and pushes; the tag's build signs and notarizes the
+macOS installer and publishes the release. Details in [CLAUDE.md](CLAUDE.md).
 
 ## License
 

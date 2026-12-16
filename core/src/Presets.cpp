@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "pathogen/Presets.h"
 
-#include <strings.h>
 
 namespace pathogen {
 
@@ -194,10 +193,18 @@ static_assert(sizeof(kPresets) / sizeof(kPresets[0]) == PATHOGEN_NUM_PRESETS, "u
 
 const int kNumPresets = (int)(sizeof(kPresets) / sizeof(kPresets[0]));
 
+// ASCII case-insensitive comparison (strcasecmp is POSIX-only).
+static bool sameName(const char* a, const char* b) {
+    auto lower = [](char c) { return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c; };
+    for (; *a && *b; ++a, ++b)
+        if (lower(*a) != lower(*b)) return false;
+    return *a == *b;
+}
+
 int findPreset(const char* name) {
     if (!name) return -1;
     for (int i = 0; i < kNumPresets; ++i)
-        if (strcasecmp(kPresets[i].name, name) == 0) return i;
+        if (sameName(kPresets[i].name, name)) return i;
     return -1;
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Cuts a release: bumps the version, commits, tags v<version> (signed) and pushes.
-# GitHub Actions then builds, signs and publishes it (see RELEASING.md).
+# GitHub Actions then builds, signs and publishes it (see CLAUDE.md, Releasing).
 # Usage: scripts/release.sh 0.7.0
 set -euo pipefail
 cd "$(dirname "$0")/.."
