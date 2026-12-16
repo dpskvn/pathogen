@@ -10,6 +10,11 @@ on:
     paths-ignore: [release.json, '**.md']
   pull_request:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign and notarize the macOS build (a test; publishes nothing)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  IS_RELEASE: ${{ github.ref_type == 'tag' }}
+  SIGN: ${{ github.ref_type == 'tag' || inputs.sign == true }}
 
 jobs:
   core:
@@ -104,7 +109,7 @@ jobs:
           "$PV" --strictness-level 5 --skip-gui-tests --validate build/plugin/plugin/Pathogen_artefacts/Release/VST3/Pathogen.vst3
           "$PV" --strictness-level 5 --skip-gui-tests --validate ~/Library/Audio/Plug-Ins/Components/Pathogen.component
       - name: Signing keychain
-        if: env.IS_RELEASE == 'true'
+        if: env.SIGN == 'true'
         env:
           P12: ${{ secrets.MACOS_CERTIFICATES_P12 }}
           P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATES_PASSWORD }}
@@ -121,16 +126,20 @@ jobs:
           rm "$RUNNER_TEMP/certs.p12"
           security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASSWORD" "$KC" >/dev/null
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "identities in the .p12 (cert + private key):"
+          security find-identity -v "$KC" | grep -o '"Developer ID [A-Za-z]*' | tr -d '"' || echo "  none"
+          echo "certificates in the .p12:"
+          security find-certificate -a "$KC" | grep -o '"alis"<blob>="[^:"]*' | cut -d'"' -f4 | sort | uniq -c
           echo "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
       - name: Package
         env:
-          MAC_SIGN: ${{ env.IS_RELEASE == 'true' && '1' || '0' }}
-          NOTARY_KEY_PATH: ${{ env.IS_RELEASE == 'true' && format('{0}/notary.p8', runner.temp) || '' }}
+          MAC_SIGN: ${{ env.SIGN == 'true' && '1' || '0' }}
+          NOTARY_KEY_PATH: ${{ env.SIGN == 'true' && format('{0}/notary.p8', runner.temp) || '' }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
           NOTARY_ISSUER: ${{ secrets.NOTARY_API_ISSUER_ID }}
         run: ./scripts/package-mac.sh build/plugin/plugin/Pathogen_artefacts/Release
       - name: Remove signing material
-        if: always() && env.IS_RELEASE == 'true'
+        if: always() && env.SIGN == 'true'
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
           rm -f "$RUNNER_TEMP/notary.p8"
