@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "pathogen/Mutate.h"
@@ -35,14 +36,22 @@ void PathogenProcessor::timerCallback() {
     if (auto* b = apvts.getParameter("mutate")) b->setValueNotifyingHost(0.f);
 }
 
-void PathogenProcessor::mutate() {
+juce::StringArray PathogenProcessor::mutate() {
     int values[kNumParams];
     for (int i = 0; i < kNumParams; ++i) {
         const int v = (int)std::lround(raw[(size_t)i]->load());
         values[i] = kParamInfo[i].kind == ParamKind::Choice ? v + kParamInfo[i].min : v;
     }
+    int before[kNumParams];
+    std::copy(values, values + kNumParams, before);
     mutateValues(values, values[MutateDepth], mutateSeed);
-    for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
+    juce::StringArray changed;
+    for (int i = 0; i < kNumParams; ++i)
+        if (values[i] != before[i]) {
+            setParamValue(i, values[i]);
+            changed.add(kParamInfo[i].key);
+        }
+    return changed;
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout PathogenProcessor::createLayout() {
@@ -105,9 +114,14 @@ void PathogenProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
         if (t) engine.noteOn(60, 100);
         else engine.noteOff(60);
     }
+    double beat = -1.0; // transport stopped: the arp free-runs
     if (auto* ph = getPlayHead())
-        if (auto pos = ph->getPosition())
+        if (auto pos = ph->getPosition()) {
             if (auto bpm = pos->getBpm()) engine.setTempo((float)*bpm);
+            if (pos->getIsPlaying())
+                if (auto ppq = pos->getPpqPosition()) beat = juce::jmax(0.0, *ppq);
+        }
+    engine.setTransport(beat);
 
     const int numSamples = buffer.getNumSamples();
     const int numCh = buffer.getNumChannels();

@@ -47,8 +47,9 @@ juce::WebBrowserComponent::Options PathogenEditor::makeOptions() {
                        .withResourceProvider([](const juce::String& path) { return serve(path); })
                        .withNativeFunction("mutate",
                                            [this](const juce::Array<juce::var>&, auto complete) {
-                                               owner.mutate();
-                                               complete({});
+                                               juce::Array<juce::var> keys; // what changed, for the page to flash
+                                               for (const auto& k : owner.mutate()) keys.add(k);
+                                               complete(keys);
                                            })
                        .withNativeFunction("setPreset",
                                            [this](const juce::Array<juce::var>& args, auto complete) {
@@ -100,7 +101,8 @@ PathogenEditor::PathogenEditor(PathogenProcessor& p)
     browser.goToURL(juce::WebBrowserComponent::getResourceProviderRoot() + (selfTest ? "index.html?selftest=1" : ""));
 
     setResizable(true, true);
-    setResizeLimits(kWidth * 3 / 4, kHeight * 3 / 4, kWidth * 2, kHeight * 2);
+    // At least 1000 px wide keeps the smallest labels (11.5 px at full size) above 9.5 px.
+    setResizeLimits(1000, 600, kWidth * 2, kHeight * 2);
     if (auto* constrainer = getConstrainer()) constrainer->setFixedAspectRatio((double)kWidth / kHeight);
     setSize(kWidth, kHeight);
     startTimerHz(30); // scope frames, and program changes

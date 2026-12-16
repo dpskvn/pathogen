@@ -37,8 +37,8 @@ public:
 
     juce::AudioProcessorValueTreeState& parameters() { return apvts; }
     // Randomizes the patch by Mutation Depth, through the parameters so the host
-    // records it. Message thread only.
-    void mutate();
+    // records it. Returns the keys of the parameters it changed. Message thread only.
+    juce::StringArray mutate();
 
     // Live scope: copies the most recent `count` output samples (mono, oldest
     // first) into dest. Any thread; the audio thread only ever writes.

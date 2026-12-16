@@ -46,6 +46,10 @@ public:
     void allSoundOff();                     // silence immediately
 
     void setTempo(float bpm); // drives the arpeggiator
+    // Host transport: beats since the transport started, at the start of the
+    // next process() call; negative when stopped. While it runs, arp steps sit
+    // on the beat grid; when stopped the arp free-runs at the tempo.
+    void setTransport(double beat) { beat_ = beat; }
 
     // Renders n samples, overwriting L and R.
     void process(float* L, float* R, int n);
@@ -118,6 +122,10 @@ private:
     int arpPatternLen_ = 0;
     int arpStep_ = 0;
     bool arpRunning_ = false;
+    double beat_ = -1.0;       // transport position (beats), advanced as samples render
+    long long arpGridStep_ = 0; // grid step last played while synced
+    bool arpWaitGrid_ = true;   // next synced step must find its place on the grid
+    void arpFire(float stepSamples, float elapsedSamples);
     float arpToNext_ = 0.f; // samples until the next step
     float arpToOff_ = 0.f;  // samples until the sounding note is released
     int arpNote_ = -1;

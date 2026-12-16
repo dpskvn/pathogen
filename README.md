@@ -12,12 +12,14 @@ with one C++ core shared by:
 core/      platform-independent engine: no allocation, locks or I/O after prepare()
   include/pathogen/Params.h   the parameter table: single source of truth for both targets
 move/      Schwung plugin API v2 adapter, module.json, help.json
-plugin/    JUCE wrapper (parameters generated from Params.h)
-tools/     pathogen-bench (CPU benchmark + demo WAV), move-harness (host simulator)
-scripts/   aarch64 cross build (Docker/Podman), install + benchmark on the Move
+plugin/    JUCE wrapper (parameters generated from Params.h) and its web-view editor
+  ui/      the user interface (HTML/CSS/JS), shared by the plugin and the Move's browser editor
+tools/     pathogen-bench (CPU benchmark + demo WAV), move-harness (host simulator), engine-tests,
+           ui-data + gen_ui_spec.py (generate the UI's parameter data)
+scripts/   aarch64 cross build (Docker/Podman), install + benchmark on the Move, gen-ui-data.sh
 ```
 
-## Engine (v0.4)
+## Engine (v0.5)
 
 Per voice: 2 oscillators with a continuous shape morph (sine → triangle → saw → pulse,
 polyBLEP/BLAMP band-limited), PWM, osc 2 detune / semitone / FM from osc 1 / band-limited
@@ -33,7 +35,9 @@ wheel, aftertouch, per-note random → 15 destinations).
 
 Voices: poly / mono / legato with glide, unison up to 4 voices per note with detune and stereo
 spread, and a tempo-synced arpeggiator (up, down, up-down, random, as played; 1–4 octaves,
-swing, gate, hold). The Move runs 12 voices, the plugin 16.
+swing, gate, hold). While the host transport runs (Move's sequencer, or the DAW playing), arp
+steps sit on the beat grid; when it stops, the arp free-runs at the tempo. The Move runs 12
+voices, the plugin 16.
 
 Effects: stereo chorus and a tempo-synced ping-pong delay with a darkening, saturating feedback path.
 
@@ -46,6 +50,21 @@ Fun controls:
 Envelopes, LFOs, the matrix, pitch and filter coefficients run at control rate (every 16 samples)
 with linear interpolation in between. On the Move (Cortex-A72) a voice costs about 19 µs per
 128-sample block with both filters, all matrix slots and both effects in use.
+
+## User interface
+
+One web UI (`plugin/ui/`, "Specimen Sheet" design) serves both targets:
+
+- **Plugin:** shown in a JUCE `WebBrowserComponent`; the files are compiled into the plugin.
+  The window resizes from 1000 to 2400 px wide. It includes a live output scope and voice count.
+- **Move:** installed as `web_ui.html` + `ui/`, it appears in Schwung's Remote UI
+  (`http://move.local:7700/remote-ui`) as a scrolling editor for the slot Pathogen is loaded in.
+  The Move's own screen uses the knob pages defined in `move/pathogen_move.cpp`.
+
+Open `plugin/ui/index.html` in a browser to work on the UI without a host (it uses a mock).
+`plugin/ui/parameters.json` is generated: run `scripts/gen-ui-data.sh` after changing
+parameters, options or presets. To check the UI inside the plugin, run the standalone app with
+`PATHOGEN_UI_SELFTEST=1`; it exercises the bridge and logs the results to the terminal.
 
 ## Factory presets
 
@@ -67,7 +86,8 @@ cmake -S . -B build/native -G Ninja -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build
 ./build/native/pathogen-bench --wav demo.wav       # render a demo
 ./build/native/pathogen-bench --fun fun.wav        # Infect sweep + a chain of mutations
 ./build/native/move-harness build/native/move-native/dsp.so   # test the Move module API
-./build/native/engine-tests        # unison, arp, routing, presets, randomized fuzz
+./build/native/engine-tests        # unison, arp (incl. transport sync), routing, presets, fuzz
+./scripts/gen-ui-data.sh           # regenerate plugin/ui/parameters.json
 
 # Move (aarch64, via Docker or Podman)
 ./scripts/build-move.sh            # -> dist/pathogen/, dist/pathogen-module.tar.gz

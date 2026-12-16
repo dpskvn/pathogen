@@ -80,39 +80,70 @@ int main(int argc, char** argv) {
     CHECK(n > 0 && n < 65536, "chain_params length %d", n);
     dump(outDir, "chain_params.json", buf);
     printf("chain_params: %d bytes\n", n);
+    static char chainParams[65536];
+    snprintf(chainParams, sizeof chainParams, "%s", buf);
 
     n = api->get_param(inst, "ui_hierarchy", buf, sizeof buf);
     CHECK(n > 0, "ui_hierarchy length %d", n);
     dump(outDir, "ui_hierarchy.json", buf);
     {
-        // No page may list the same knob twice (an unfilled slot once leaked as
-        // a copy of parameter 0 on every page).
-        int pages = 0, dupes = 0;
+        // On each page (8 knobs per bank): no knob listed twice (an unfilled slot
+        // once leaked as a copy of parameter 0 everywhere), and no two knobs with
+        // the same label on the Move's display (two once both read "Shape").
+        auto shortName = [](const char* key, char* out, size_t cap) {
+            char pat[64];
+            snprintf(pat, sizeof pat, "{\"key\":\"%s\",", key);
+            const char* p = strstr(chainParams, pat);
+            const char* s = p ? strstr(p, "\"short_name\":\"") : nullptr;
+            const char* e = s ? strchr(s + 14, '"') : nullptr;
+            if (!e) return false;
+            snprintf(out, cap, "%.*s", (int)(e - s - 14), s + 14);
+            return true;
+        };
+        int pages = 0, dupes = 0, sameLabel = 0, unknown = 0;
         for (const char* p = strstr(buf, "\"knobs\":["); p; p = strstr(p, "\"knobs\":[")) {
             p += 9;
             const char* end = strchr(p, ']');
             if (!end) break;
-            char seen[16][32];
-            int nSeen = 0;
-            for (const char* q = p; q < end;) {
-                const char* a = strchr(q, '"');
-                if (!a || a >= end) break;
-                const char* b = strchr(a + 1, '"');
+            char keys[16][32], labels[16][32];
+            int count = 0; // slots, nulls included
+            for (const char* q = p; q < end && count < 16;) {
+                while (q < end && (*q == ',' || *q == ' ')) ++q;
+                if (q >= end) break;
+                if (strncmp(q, "null", 4) == 0) {
+                    keys[count][0] = labels[count][0] = 0;
+                    ++count;
+                    q += 4;
+                    continue;
+                }
+                const char* b = (*q == '"') ? strchr(q + 1, '"') : nullptr;
                 if (!b || b >= end) break;
-                char key[32];
-                snprintf(key, sizeof key, "%.*s", (int)(b - a - 1), a + 1);
-                for (int i = 0; i < nSeen; ++i)
-                    if (strcmp(seen[i], key) == 0) {
-                        ++dupes;
-                        printf("  page %d lists %s twice\n", pages, key);
-                    }
-                if (nSeen < 16) snprintf(seen[nSeen++], sizeof seen[0], "%s", key);
+                snprintf(keys[count], sizeof keys[0], "%.*s", (int)(b - q - 1), q + 1);
+                if (!shortName(keys[count], labels[count], sizeof labels[0])) {
+                    ++unknown;
+                    printf("  page %d: %s is not in chain_params\n", pages, keys[count]);
+                    labels[count][0] = 0;
+                }
+                ++count;
                 q = b + 1;
             }
+            for (int i = 0; i < count; ++i)
+                for (int j = i + 1; j < count; ++j) {
+                    if (!keys[i][0] || !keys[j][0]) continue;
+                    if (strcmp(keys[i], keys[j]) == 0) {
+                        ++dupes;
+                        printf("  page %d lists %s twice\n", pages, keys[i]);
+                    } else if (i / 8 == j / 8 && labels[i][0] && strcmp(labels[i], labels[j]) == 0) {
+                        ++sameLabel;
+                        printf("  page %d: %s and %s are both labelled \"%s\"\n", pages, keys[i], keys[j], labels[i]);
+                    }
+                }
             ++pages;
             p = end;
         }
         CHECK(pages > 0 && dupes == 0, "ui_hierarchy: %d duplicated knobs across %d pages", dupes, pages);
+        CHECK(sameLabel == 0, "ui_hierarchy: %d pairs of knobs share a label on one page", sameLabel);
+        CHECK(unknown == 0, "ui_hierarchy: %d knobs are not in chain_params", unknown);
     }
     printf("ui_hierarchy: %d bytes\n", n);
 

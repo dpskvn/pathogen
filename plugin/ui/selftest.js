@@ -17,9 +17,9 @@
   const before = JSON.stringify(b.values);
   let changed = 0;
   b.onChange((k, v, origin) => { if (origin !== "ui") changed++; });
-  b.trigger("mutate");
+  const reported = await b.trigger("mutate");
   await wait(800);
-  await log(`after Mutate: ${changed} values pushed to the UI, patch ${JSON.stringify(b.values) === before ? "UNCHANGED" : "changed"}`);
+  await log(`after Mutate: ${changed} values pushed to the UI, ${reported ? reported.length : "no"} keys reported, patch ${JSON.stringify(b.values) === before ? "UNCHANGED" : "changed"}`);
 
   changed = 0;
   b.set("preset", 6);

@@ -5,7 +5,8 @@
      bridge.set(key, intValue)          -> user edit (UI -> host)
      bridge.begin(key) / bridge.end(key) -> wrap a drag, so the host sees one gesture
      bridge.onChange((key, value, origin) => ...)   host/automation/preset change (host -> UI)
-     bridge.trigger("mutate")           -> momentary action
+     bridge.trigger("mutate")           -> momentary action; returns a Promise of the keys it
+                                           changed where the host can tell (bridge.reportsMutations)
      bridge.getStrain(index)            -> {key: int} values of factory strain `index`
      bridge.onScope(({w, v, max}) => ...) -> live output: w = 256 samples (-1..1), v = voices
                                            sounding, max = polyphony (plugin only; a demo wave
@@ -31,7 +32,7 @@
     params.forEach(p => { values[p.key] = defOf(p); });
     const listeners = [];
     return {
-      kind, params, byKey, values, listeners,
+      kind, params, byKey, values, listeners, reportsMutations: false,
       ready: Promise.resolve(),
       get: k => values[k],
       getStrain: strain,
@@ -59,17 +60,20 @@
       b.listeners.forEach(cb => cb(key, v, "ui"));
     };
     // A rough stand-in for the engine's mutation (core/src/Mutate.cpp), for previews only.
+    b.reportsMutations = true;
     b.trigger = function (name) {
-      if (name !== "mutate") return;
+      if (name !== "mutate") return Promise.resolve(null);
       const depth = b.values.mutate_depth / 127;
       const r = rng(Date.now());
+      const changed = [];
       params.forEach(p => {
         if (!p.morphs || /^(volume|glide|chorus_|delay_|arp_)/.test(p.key)) return;
         if (r() > 0.18 + 0.5 * depth) return;
         const lo = minOf(p), hi = maxOf(p);
         const v = clamp(isEnum(p) ? Math.floor(r() * (hi + 1)) : b.values[p.key] + (r() * 2 - 1) * (hi - lo) * 0.3 * depth, p);
-        if (v !== b.values[p.key]) b.emit(p.key, v, "mutate");
+        if (v !== b.values[p.key]) { b.emit(p.key, v, "mutate"); changed.push(p.key); }
       });
+      return Promise.resolve(changed);
     };
     // Demo scope for designing without a host: a wave shaped by osc 1, drifting slightly.
     b.onScope = cb => {
@@ -123,7 +127,8 @@
     };
     const mutate = J.getNativeFunction("mutate");
     const setPreset = J.getNativeFunction("setPreset");
-    b.trigger = name => { if (name === "mutate") mutate(); };
+    b.reportsMutations = true;
+    b.trigger = name => (name === "mutate" ? mutate().then(keys => (Array.isArray(keys) ? keys : null)) : Promise.resolve(null));
     window.__JUCE__.backend.addEventListener("preset", idx => b.emit("preset", Number(idx), "host"));
     b.onScope = cb => window.__JUCE__.backend.addEventListener("scope", frame => cb(frame));
     const getPreset = J.getNativeFunction("getPreset");
@@ -169,7 +174,11 @@
       R.setParam(prefix + key, String(v));
       if (key === "preset") refetchSoon();
     };
-    b.trigger = name => { if (name === "mutate") { R.setParam(prefix + "mutate", "Go!"); refetchSoon(); } };
+    // Schwung cannot report what changed: the page flashes what arrives just after the press.
+    b.trigger = name => {
+      if (name === "mutate") { R.setParam(prefix + "mutate", "Go!"); refetchSoon(); }
+      return Promise.resolve(null);
+    };
     return b;
   }
 

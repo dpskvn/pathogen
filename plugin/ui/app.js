@@ -314,7 +314,8 @@
     placed.add("mutate");
     // momentary button: press = trigger
     let down = false;
-    const press = () => { if (down) return; down = true; mb.classList.add("down"); startMutate(); bridge.trigger("mutate"); };
+    const press = () => { if (down) return; down = true; mb.classList.add("down"); startMutate();
+      bridge.trigger("mutate").then(keys => { if (keys) { mutKeys = new Set(keys); keys.forEach(flash); } }); };
     const release = () => { down = false; mb.classList.remove("down"); };
     mb.addEventListener("pointerdown", e => { if (e.button === 0) { press(); e.preventDefault(); mb.focus(); } });
     window.addEventListener("pointerup", release); mb.addEventListener("pointercancel", release);
@@ -418,7 +419,9 @@
 
   /* ---------------------------------------------------------------- mutate: "what changed" */
   let mutUntil = 0, mutKeys = new Set(), mutTimer = 0;
-  function startMutate() { mutUntil = performance.now() + 900; mutKeys = new Set(); stage.classList.add("mutating"); clearTimeout(mutTimer); mutTimer = setTimeout(endMutate, 1000); }
+  // Hosts that report what Mutate changed get an exact flash (see press above); otherwise
+  // whatever changes within 0.9 s of the press is taken to be the mutation.
+  function startMutate() { mutUntil = bridge.reportsMutations ? 0 : performance.now() + 900; mutKeys = new Set(); stage.classList.add("mutating"); clearTimeout(mutTimer); mutTimer = setTimeout(endMutate, 1000); }
   function endMutate() {
     stage.classList.remove("mutating");
     const mc = $(".mutate .mc"); if (mc) mc.textContent = mutKeys.size ? mutKeys.size + " changed" : "no change";

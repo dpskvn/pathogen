@@ -1,5 +1,6 @@
 #include "pathogen/Engine.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -280,6 +281,7 @@ void Engine::process(float* L, float* R, int n) {
             if (voices_[i].active()) voices_[i].render(shared_, L + done, R + done, len);
         done += len;
         ctlCountdown_ -= len;
+        if (beat_ >= 0.0) beat_ += (double)len * (double)tempo_ / (60.0 * (double)sampleRate_);
     }
 
     // DC blocker (sync and asymmetric waves carry DC) and master gain.
@@ -552,7 +554,8 @@ void Engine::arpNoteOn(int note, float vel) {
     if (!arpRunning_) {
         arpRunning_ = true;
         arpStep_ = 0;
-        arpToNext_ = 0.f; // first step on the next control tick
+        arpToNext_ = 0.f; // free-running: first step on the next control tick
+        arpWaitGrid_ = true;
     }
 }
 
@@ -638,7 +641,43 @@ void Engine::arpTick() {
         voiceNoteOff(arpNote_);
         arpNote_ = -1;
     }
-    if (arpToNext_ > 0.f) return;
+    const int perBeat = kArpStepsPerBeat[params_[ArpRate]];
+    const float stepLen = sampleRate_ * 60.f / (tempo_ * (float)perBeat);
+    const float swing = smooth_[ArpSwing] * (0.5f / 127.f); // up to 75/25
+
+    if (beat_ < 0.0) { // free-running
+        arpWaitGrid_ = true; // re-align when the transport starts
+        if (arpToNext_ > 0.f) return;
+        // -arpToNext_ is how far past the step boundary this tick is; carrying it keeps time exact.
+        arpFire(stepLen * ((arpStep_ & 1) ? (1.f - swing) : (1.f + swing)), -arpToNext_);
+        return;
+    }
+
+    // On the grid: steps come in pairs of 2/perBeat beats; swing delays the
+    // second step of each pair.
+    const double pairs = beat_ * (double)perBeat * 0.5;
+    const double pair = std::floor(pairs);
+    const double inPair = (pairs - pair) * 2.0; // 0..2, in steps
+    const bool odd = inPair >= 1.0 + swing;
+    const long long step = (long long)pair * 2 + (odd ? 1 : 0);
+    const double span = odd ? 1.0 - swing : 1.0 + swing; // this step's length, in steps
+    const double into = (inPair - (odd ? 1.0 + swing : 0.0)) / span; // 0..1 through it
+    if (arpWaitGrid_) {
+        // A key pressed early in a step plays at once; later, it waits for the next one.
+        arpWaitGrid_ = false;
+        arpGridStep_ = step;
+        if (into > 0.25) return;
+    } else if (step == arpGridStep_) {
+        return;
+    }
+    arpGridStep_ = step;
+    const float thisLen = stepLen * (float)span;
+    arpFire(thisLen, thisLen * (float)into);
+}
+
+// Plays the next pattern note for a step of `stepSamples`, `elapsedSamples`
+// of which have already passed.
+void Engine::arpFire(float stepSamples, float elapsedSamples) {
     if (arpPatternLen_ == 0) {
         arpStop();
         return;
@@ -657,11 +696,9 @@ void Engine::arpTick() {
     arpNote_ = arpPattern_[idx];
     voiceNoteOn(arpNote_, arpPatternVel_[idx]);
 
-    const float stepLen = sampleRate_ * 60.f / (tempo_ * (float)kArpStepsPerBeat[params_[ArpRate]]);
-    const float swing = smooth_[ArpSwing] * (0.5f / 127.f); // up to 75/25
-    const float thisLen = stepLen * ((arpStep_ & 1) ? (1.f - swing) : (1.f + swing));
-    arpToOff_ = thisLen * (0.05f + 0.95f * smooth_[ArpGate] * (1.f / 127.f));
-    arpToNext_ += thisLen;
+    const float gate = stepSamples * (0.05f + 0.95f * smooth_[ArpGate] * (1.f / 127.f));
+    arpToOff_ = std::max(gate - elapsedSamples, 0.05f * stepSamples);
+    arpToNext_ = stepSamples - elapsedSamples; // where free-running continues from
     if (arpToNext_ < 0.f) arpToNext_ = 0.f;
     ++arpStep_;
 }

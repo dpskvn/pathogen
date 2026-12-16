@@ -104,6 +104,86 @@ static std::vector<int> recordArp(Engine& e, int steps, std::vector<int>& notes)
     return onsets;
 }
 
+// Like recordArp, but drives a host transport: beat position = startBeat at
+// sample 0, advancing at 120 BPM; stops (beat < 0) from sample stopAt on.
+static std::vector<int> recordArpSynced(Engine& e, int steps, std::vector<int>& notes, double startBeat,
+                                        int stopAt = 1 << 30) {
+    std::vector<int> onsets;
+    int last = -1, t = 0;
+    while ((int)notes.size() < steps && t < 44100 * 20) {
+        e.setTransport(t < stopAt ? startBeat + t * 2.0 / 44100.0 : -1.0);
+        e.process(L, R, 16);
+        const int n = gatedNote(e);
+        if (n >= 0 && n != last) {
+            notes.push_back(n);
+            onsets.push_back(t); // the block in which it started
+        }
+        last = n;
+        t += 16;
+    }
+    return onsets;
+}
+
+static void testArpTransport() {
+    std::printf("arpeggiator on the host transport\n");
+    const double step = 5512.5; // 1/16 at 120 BPM, in samples
+    auto makeArp = [](Engine& e, int swing) {
+        e.prepare(44100.f);
+        e.setTempo(120.f);
+        e.setParam(ArpMode, kArpUp);
+        e.setParam(ArpRate, 3); // 1/16
+        e.setParam(ArpGate, 64);
+        e.setParam(ArpSwing, swing);
+        run(e, 2048); // let the swing value settle
+        e.noteOn(60, 100);
+        e.noteOn(64, 100);
+        e.noteOn(67, 100);
+    };
+    {
+        // Pressed 40% into a step: waits for the next grid line (beat 0.25), then stays on the grid.
+        Engine e;
+        makeArp(e, 0);
+        std::vector<int> notes;
+        const auto on = recordArpSynced(e, 5, notes, 0.1);
+        bool ok = on.size() == 5;
+        for (size_t k = 0; ok && k < on.size(); ++k) ok = std::fabs(on[k] - (3307.5 + step * k)) <= 32;
+        CHECK(ok, "late press should start on the next grid step and stay on the grid (first onset %d, want ~3308)",
+              on.empty() ? -1 : on[0]);
+        CHECK(notes.size() == 5 && notes[0] == 60 && notes[1] == 64, "synced pattern should still start at its first note");
+    }
+    {
+        // Pressed 4% into a step: plays at once.
+        Engine e;
+        makeArp(e, 0);
+        std::vector<int> notes;
+        const auto on = recordArpSynced(e, 2, notes, 0.26);
+        CHECK(on.size() == 2 && on[0] <= 16, "early press should play immediately (first onset %d)", on.empty() ? -1 : on[0]);
+        CHECK(on.size() == 2 && std::fabs(on[1] - 0.24 * 22050) <= 32, "next step should land on beat 0.5 (got %d, want ~5292)",
+              on.size() == 2 ? on[1] : -1);
+    }
+    {
+        // Full swing on the grid: second step of each pair starts at 75% of the pair.
+        Engine e;
+        makeArp(e, 127);
+        std::vector<int> notes;
+        const auto on = recordArpSynced(e, 5, notes, 0.0);
+        const double want[5] = {0, 8268.75, 11025, 19293.75, 22050};
+        bool ok = on.size() == 5;
+        for (size_t k = 0; ok && k < 5; ++k) ok = std::fabs(on[k] - want[k]) <= 32;
+        CHECK(ok, "swing should delay every second grid step to 75%% of the pair");
+    }
+    {
+        // Transport stops mid-pattern: the arp keeps going at the same pace, no gap or stumble.
+        Engine e;
+        makeArp(e, 0);
+        std::vector<int> notes;
+        const auto on = recordArpSynced(e, 6, notes, 0.0, 12000);
+        bool ok = on.size() == 6;
+        for (size_t k = 1; ok && k < on.size(); ++k) ok = std::fabs((on[k] - on[k - 1]) - step) <= 32;
+        CHECK(ok, "stopping the transport should continue the arp seamlessly");
+    }
+}
+
 static void testArp() {
     std::printf("arpeggiator\n");
     {
@@ -358,6 +438,7 @@ static void testDelay() {
 }
 
 int main() {
+    testArpTransport();
     testInfect();
     testMutate();
     testDelay();

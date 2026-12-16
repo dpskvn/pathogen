@@ -298,6 +298,8 @@ void renderBlock(void* instance, int16_t* out, int frames) {
     }
     ScopedFlushDenormals ftz;
     if (g_host && g_host->get_bpm) inst->engine.setTempo(g_host->get_bpm());
+    // Beat position (negative when no transport runs); NULL on older hosts.
+    inst->engine.setTransport(g_host && g_host->get_beat_position ? g_host->get_beat_position() : -1.0);
     int done = 0;
     while (done < frames) {
         const int n = (frames - done) < MOVE_FRAMES_PER_BLOCK ? (frames - done) : MOVE_FRAMES_PER_BLOCK;
