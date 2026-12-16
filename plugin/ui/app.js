@@ -33,8 +33,8 @@
     { id: "filter2", title: "Filter 2", items: [ROW(SEG("filter_route", { cap: "Routing" }), VIZ("route")), ROW(K("cutoff2", "md"), K("resonance2", "md"), K("filter_bal", "md"), SEG("filter2_mode", { cap: "Mode", grid: true }))] },
     { id: "fenv", title: "Filter Envelope", items: [VIZ("env", "fenv"), ROW(K("fenv_attack", "sm"), K("fenv_decay", "sm"), K("fenv_sustain", "sm"), K("fenv_release", "sm"))] },
     { id: "aenv", title: "Amp Envelope", items: [VIZ("env", "aenv"), ROW(K("aenv_attack", "sm"), K("aenv_decay", "sm"), K("aenv_sustain", "sm"), K("aenv_release", "sm"), K("vel_amp", "sm"))] },
-    { id: "lfo1", title: "LFO 1", items: [ROW(SEG("lfo_shape", { glyph: true, cap: "Wave" }), TOG("lfo_sync")), ROW(K("lfo_rate", "md"), K("lfo_pitch", "sm"), K("lfo_cutoff", "sm"), K("lfo_pw", "sm"))] },
-    { id: "lfo2", title: "LFO 2", items: [SEG("lfo2_shape", { glyph: true, cap: "Wave" }), ROW(K("lfo2_rate", "md"), { t: "col", items: [TOG("lfo2_sync"), { t: "note", text: "Reaches sounds via the mod matrix" }] })] },
+    { id: "lfo1", title: "LFO 1", items: [ROW(SEG("lfo_shape", { glyph: true, cap: "Wave" }), SEG("lfo_sync", { cap: "Sync" })), ROW(K("lfo_rate", "md"), SEL("lfo_div", { cap: "Division" }), K("lfo_pitch", "sm"), K("lfo_cutoff", "sm"), K("lfo_pw", "sm"))] },
+    { id: "lfo2", title: "LFO 2", items: [SEG("lfo2_shape", { glyph: true, cap: "Wave" }), ROW(K("lfo2_rate", "md"), { t: "col", items: [SEG("lfo2_sync", { cap: "Sync" }), SEL("lfo2_div", { cap: "Division" })] })] },
     { id: "matrix", title: "Mod Matrix", items: [{ t: "matrix" }] },
     { id: "arp", title: "Arpeggiator", items: [ROW({ t: "col", items: [SEG("arp_mode", { cap: "Mode" }), SEG("arp_rate", { cap: "Rate" })] }, { t: "col", items: [ROW(K("arp_oct", "sm"), K("arp_gate", "sm"), K("arp_swing", "sm")), TOG("arp_hold")] })] },
     { id: "fx", title: "Effects", items: [ROW(GROUP("Chorus", K("chorus_mix", "sm"), K("chorus_rate", "sm"), K("chorus_depth", "sm")), GROUP("Delay", K("delay_mix", "sm"), SEL("delay_time", { cap: "Time" }), K("delay_fb", "sm"), K("delay_tone", "sm")))] },
@@ -404,7 +404,7 @@
   function refresh(key) {
     (widgets[key] || []).forEach(f => f());
     vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz();
-    if (key === "filter_route") applyDisabled();
+    if (key === "filter_route" || key === "lfo_sync" || key === "lfo2_sync") applyDisabled();
     if (/^(mod\d_(src|dst|amt)|lfo_cutoff|lfo_pw)$/.test(key)) refreshAllKnobs();
     if (key === "infect" || key === "infect_target") { refreshAllKnobs(); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); }
     if (key === hoverKey) readout(key); else if (!hoverKey) readoutIdle();
@@ -413,6 +413,10 @@
     const r = get("filter_route");
     const set = (k, off) => document.querySelectorAll(`.ctl[data-key="${k}"]`).forEach(e => { e.classList.toggle("disabled", off); e.querySelectorAll("button,[tabindex]").forEach(b => (b.tabIndex = off ? -1 : b.tabIndex)); });
     ["cutoff2", "resonance2", "filter2_mode"].forEach(k => set(k, r === 0)); set("filter_bal", r < 2);
+    // Beat sync: the Division sets the rate, so the Rate knob does nothing (and vice versa).
+    [["lfo_sync", "lfo_rate", "lfo_div"], ["lfo2_sync", "lfo2_rate", "lfo2_div"]].forEach(([s, rate, div]) => {
+      const beat = get(s) === 2; set(rate, beat); set(div, !beat);
+    });
   }
   function refreshAllKnobs() { Object.keys(widgets).forEach(k => { if ((byKey[k] && byKey[k].morphs) || /mod\d_amt|lfo/.test(k)) widgets[k].forEach(f => f()); }); if (hoverKey) readout(hoverKey); }
   function refreshAll() { Object.keys(widgets).forEach(k => widgets[k].forEach(f => f())); vizzes.forEach(z => z.draw()); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); applyDisabled(); readoutIdle(true); }

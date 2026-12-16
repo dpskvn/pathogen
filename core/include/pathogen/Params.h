@@ -68,14 +68,16 @@ enum class ParamKind : uint8_t {
     /* ---- LFO ---- */                                                                             \
     X(LfoRate,      "lfo_rate",     "LFO Rate",        "Rate",   0,   127, 70,  Continuous, nullptr,       nullptr) \
     X(LfoShape,     "lfo_shape",    "LFO Shape",       "Wave",   0,   4,   0,   Choice,     kOptLfoShape,  nullptr) \
-    X(LfoSync,      "lfo_sync",     "LFO Key Sync",    "Sync",   0,   1,   1,   Choice,     kOptLfoSync,   nullptr) \
+    X(LfoSync,      "lfo_sync",     "LFO Sync",        "Sync",   0,   2,   1,   Choice,     kOptLfoSync,   nullptr) \
+    X(LfoDiv,       "lfo_div",      "LFO Division",    "Div",    0,   14,  7,   Choice,     kOptLfoDiv,    nullptr) \
     X(LfoPitch,     "lfo_pitch",    "LFO > Pitch",     "Pitch",  0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(LfoCutoff,    "lfo_cutoff",   "LFO > Cutoff",    "Cutoff", -64, 63,  0,   Continuous, nullptr,       nullptr) \
     X(LfoPw,        "lfo_pw",       "LFO > PW",        "PW",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     /* ---- LFO 2 (mod matrix source) ---- */                                                       \
     X(Lfo2Rate,     "lfo2_rate",    "LFO 2 Rate",      "Rate",   0,   127, 50,  Continuous, nullptr,       nullptr) \
     X(Lfo2Shape,    "lfo2_shape",   "LFO 2 Shape",     "Wave",   0,   4,   1,   Choice,     kOptLfoShape,  nullptr) \
-    X(Lfo2Sync,     "lfo2_sync",    "LFO 2 Key Sync",  "Sync",   0,   1,   0,   Choice,     kOptLfoSync,   nullptr) \
+    X(Lfo2Sync,     "lfo2_sync",    "LFO 2 Sync",      "Sync",   0,   2,   0,   Choice,     kOptLfoSync,   nullptr) \
+    X(Lfo2Div,      "lfo2_div",     "LFO 2 Division",  "Div",    0,   14,  7,   Choice,     kOptLfoDiv,    nullptr) \
     /* ---- Mod matrix ---- */                                                                      \
     X(Mod1Src,      "mod1_src",     "Mod 1 Source",    "Src1",   0,   9,   0,   Choice,     kOptModSrc,    nullptr) \
     X(Mod1Dst,      "mod1_dst",     "Mod 1 Dest",      "Dst1",   0,   15,  0,   Choice,     kOptModDst,    nullptr) \
@@ -152,6 +154,11 @@ inline int clampParam(int id, int v) {
 // Option enums (indices into the Choice option arrays).
 enum FilterModeOpt { kLP24 = 0, kLP12, kBP, kHP };
 enum LfoShapeOpt { kLfoSine = 0, kLfoTri, kLfoSaw, kLfoSquare, kLfoSampleHold };
+// Free: runs on its own. Key: restarts with each note. Beat: locked to the host
+// transport (all voices in phase), cycling once per LFO Division.
+enum LfoSyncOpt { kLfoFree = 0, kLfoKey, kLfoBeat };
+constexpr int kNumLfoDivs = 15;
+extern const float kLfoDivBeats[kNumLfoDivs]; // beats per cycle for each LFO Division
 enum VoiceModeOpt { kPoly = 0, kMono, kLegato };
 enum FilterRouteOpt { kRouteOff = 0, kRouteSerial, kRouteParallel, kRouteSplit };
 enum Filter2ModeOpt { kF2LP = 0, kF2HP, kF2BP, kF2Notch };

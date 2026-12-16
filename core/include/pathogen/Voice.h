@@ -45,6 +45,15 @@ struct Lfo {
             phase -= (float)(int)phase;
             hold = rng.next();
         }
+        return value(shape);
+    }
+    // Follows a phase computed elsewhere (beat sync); a new cycle re-samples S&H.
+    float at(float p, int shape, Noise& rng) {
+        if (p < phase) hold = rng.next();
+        phase = p;
+        return value(shape);
+    }
+    float value(int shape) const {
         switch (shape) {
         case kLfoSine: return sin01(phase);
         case kLfoTri: return 1.f - 4.f * std::fabs(phase - 0.5f); // -1 at 0, +1 at 0.5
@@ -96,12 +105,16 @@ struct VoiceShared {
     float lfoInc = 0.f; // phase increment per control tick
     int lfoShape = 0;
     bool lfoKeySync = true;
+    bool lfoBeat = false;     // beat sync: every voice uses lfoBeatPhase
+    float lfoBeatPhase = 0.f; // 0..1, set by the engine every control tick
     float lfoPitch = 0.f;  // semitones
     float lfoCutoff = 0.f; // semitones
     float lfoPw = 0.f;
     float lfo2Inc = 0.f;
     int lfo2Shape = 0;
     bool lfo2KeySync = false;
+    bool lfo2Beat = false;
+    float lfo2BeatPhase = 0.f;
 
     // Mod matrix: amounts already scaled to destination units.
     int modSrc[3] = {0, 0, 0};

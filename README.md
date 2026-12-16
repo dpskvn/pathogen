@@ -30,7 +30,8 @@ Two filters: filter 1 is a TPT state-variable filter (LP24 / LP12 / BP / HP); fi
 parallel or split (osc 1 → filter 1, osc 2 → filter 2), with a balance control.
 
 Modulation: filter and amp ADSR, LFO 1 (fixed routes to pitch, cutoff, PW) and LFO 2, both with
-5 shapes and free/key sync, and a 3-slot mod matrix (LFO 1/2, envelopes, velocity, key, mod
+5 shapes and free, key or beat sync (beat: locked to the host transport, all voices in phase, one
+cycle per division from 8 bars to 1/32), and a 3-slot mod matrix (LFO 1/2, envelopes, velocity, key, mod
 wheel, aftertouch, per-note random → 15 destinations).
 
 Voices: poly / mono / legato with glide, unison up to 4 voices per note with detune and stereo

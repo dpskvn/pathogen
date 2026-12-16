@@ -208,14 +208,16 @@ void Engine::updateShared() {
 
     s.lfoInc = 0.02f * std::pow(2000.f, uni(LfoRate)) * s.tickSeconds; // 0.02 .. 40 Hz
     s.lfoShape = params_[LfoShape];
-    s.lfoKeySync = params_[LfoSync] != 0;
+    s.lfoKeySync = params_[LfoSync] == kLfoKey;
+    s.lfoBeat = params_[LfoSync] == kLfoBeat;
     const float lp = uni(LfoPitch);
     s.lfoPitch = lp * lp * 12.f + modWheel_ * 0.5f; // mod wheel adds vibrato
     s.lfoCutoff = bi(LfoCutoff) * 48.f;
     s.lfoPw = uni(LfoPw) * 0.45f;
     s.lfo2Inc = 0.02f * std::pow(2000.f, uni(Lfo2Rate)) * s.tickSeconds;
     s.lfo2Shape = params_[Lfo2Shape];
-    s.lfo2KeySync = params_[Lfo2Sync] != 0;
+    s.lfo2KeySync = params_[Lfo2Sync] == kLfoKey;
+    s.lfo2Beat = params_[Lfo2Sync] == kLfoBeat;
 
     for (int i = 0; i < 3; ++i) {
         const int dst = params_[Mod1Dst + 3 * i];
@@ -261,9 +263,29 @@ void Engine::controlTick() {
     masterGain_ += (masterTarget_ - masterGain_) * kSmoothCoeff;
 
     arpTick();
+    lfoBeatTick();
 
     for (int i = 0; i < polyphony_; ++i)
         if (voices_[i].active()) voices_[i].control(shared_);
+}
+
+// Beat-synced LFO phases: from the transport while it runs, otherwise carried
+// on at the tempo (and snapped back to the grid when the transport restarts).
+void Engine::lfoBeatTick() {
+    const int sync[2] = {LfoSync, Lfo2Sync}, div[2] = {LfoDiv, Lfo2Div};
+    for (int k = 0; k < 2; ++k) {
+        if (params_[sync[k]] != kLfoBeat) continue;
+        const double cycle = (double)kLfoDivBeats[params_[div[k]]];
+        double ph;
+        if (beat_ >= 0.0) {
+            ph = beat_ / cycle;
+        } else {
+            ph = lfoBeatPhase_[k] + (double)kCtl * (double)tempo_ / (60.0 * (double)sampleRate_ * cycle);
+        }
+        ph -= std::floor(ph);
+        lfoBeatPhase_[k] = ph;
+        (k == 0 ? shared_.lfoBeatPhase : shared_.lfo2BeatPhase) = (float)ph;
+    }
 }
 
 void Engine::process(float* L, float* R, int n) {

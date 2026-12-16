@@ -80,6 +80,17 @@
                 "Hold latches chords",
                 "Unison: Global page"
             ]
+        },
+        {
+            "title": "LFO sync",
+            "lines": [
+                "Sync: Free runs on",
+                "its own, Key starts",
+                "with each note,",
+                "Beat locks to the",
+                "Move's beat; Div",
+                "sets the length"
+            ]
         }
     ]
 }

@@ -184,6 +184,76 @@ static void testArpTransport() {
     }
 }
 
+// Beat-synced LFO: a square LFO 1 on amp (amount -64) silences the first half
+// of every cycle and doubles the second half.
+static void testLfoBeat() {
+    std::printf("LFO beat sync\n");
+    auto setup = [](Engine& e) {
+        e.prepare(44100.f);
+        e.setTempo(120.f);
+        e.setParam(LfoShape, kLfoSquare);
+        e.setParam(LfoSync, kLfoBeat);
+        e.setParam(LfoDiv, 7); // 1/4: one cycle per beat (22050 samples)
+        e.setParam(Mod1Src, kSrcLfo1);
+        e.setParam(Mod1Dst, kDstAmp);
+        e.setParam(Mod1Amt, -64);
+        e.setParam(AEnvAttack, 0);
+        e.setParam(AEnvSustain, 127);
+        e.setParam(Cutoff, 127);
+    };
+    // RMS over [b0, b1) beats; transport at 120 BPM from beat 0 (or stopped).
+    struct Clock { int t = 0; };
+    auto rmsBeats = [](Engine& e, Clock& c, double b0, double b1, bool transport) {
+        double sum = 0;
+        int count = 0;
+        while (c.t < (int)(b1 * 22050.0)) {
+            e.setTransport(transport ? c.t / 22050.0 : -1.0);
+            e.process(L, R, 16);
+            if (c.t >= (int)(b0 * 22050.0))
+                for (int i = 0; i < 16; ++i, ++count) sum += (double)L[i] * L[i] + (double)R[i] * R[i];
+            c.t += 16;
+        }
+        return count ? std::sqrt(sum / (2.0 * count)) : 0.0;
+    };
+    {
+        Engine e;
+        setup(e);
+        Clock c;
+        rmsBeats(e, c, 0.0, 0.3, true);
+        e.noteOn(60, 100);              // pressed 0.3 beats in
+        rmsBeats(e, c, 0.3, 0.7, true);
+        e.noteOn(67, 100);              // a second voice, later still
+        rmsBeats(e, c, 0.7, 2.05, true);
+        const double quiet = rmsBeats(e, c, 2.05, 2.45, true);
+        const double loud = rmsBeats(e, c, 2.55, 2.95, true);
+        CHECK(loud > 0.05 && quiet < loud * 0.05,
+              "both voices should follow the beat: first half of the beat quiet (%.4f), second loud (%.4f)", quiet, loud);
+    }
+    {
+        // Transport stopped: still one cycle per beat at the tempo.
+        Engine e;
+        setup(e);
+        e.noteOn(60, 100);
+        Clock c;
+        rmsBeats(e, c, 0.0, 1.0, false);
+        int same = 0, opposite = 0, n = 0;
+        double w[64];
+        for (int k = 0; k < 64; ++k) w[k] = rmsBeats(e, c, 1.0 + k / 16.0, 1.0 + (k + 1) / 16.0, false);
+        double mid = 0;
+        for (double v : w) mid = std::max(mid, v);
+        mid *= 0.5;
+        for (int k = 0; k + 16 < 64; ++k) {
+            if (std::fabs(w[k] - mid) < mid * 0.6) continue; // skip windows on a transition
+            ++n;
+            same += (w[k] > mid) == (w[k + 16] > mid);
+            if (k + 8 < 64) opposite += (w[k] > mid) != (w[k + 8] > mid);
+        }
+        CHECK(n > 20 && same == n && opposite >= n - 2,
+              "stopped transport: LFO should repeat every beat (%d/%d same a beat later, %d opposite half a beat later)",
+              same, n, opposite);
+    }
+}
+
 static void testArp() {
     std::printf("arpeggiator\n");
     {
@@ -439,6 +509,7 @@ static void testDelay() {
 
 int main() {
     testArpTransport();
+    testLfoBeat();
     testInfect();
     testMutate();
     testDelay();

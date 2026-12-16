@@ -129,8 +129,10 @@ void Voice::control(const VoiceShared& s) {
     // ---- Sources ----
     const float fe = fenv_.tick(s.fenv);
     const float ae = aenv_.tick(s.aenv);
-    const float l1 = lfo1_.tick(s.lfoInc * lfoRateMul_, s.lfoShape, noise_);
-    const float l2 = lfo2_.tick(s.lfo2Inc, s.lfo2Shape, noise_);
+    // In beat sync the rate comes from the transport, so the LFO 1 Rate matrix destination does not apply.
+    const float l1 = s.lfoBeat ? lfo1_.at(s.lfoBeatPhase, s.lfoShape, noise_)
+                               : lfo1_.tick(s.lfoInc * lfoRateMul_, s.lfoShape, noise_);
+    const float l2 = s.lfo2Beat ? lfo2_.at(s.lfo2BeatPhase, s.lfo2Shape, noise_) : lfo2_.tick(s.lfo2Inc, s.lfo2Shape, noise_);
 
     // ---- Mod matrix ----
     float m[kNumModDst] = {};

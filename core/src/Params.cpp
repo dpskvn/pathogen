@@ -9,7 +9,11 @@ static const char* const kOptOffOn[]     = {"Off", "On"};
 static const char* const kOptSubShape[]  = {"Sqr", "Tri"};
 static const char* const kOptFiltMode[]  = {"LP24", "LP12", "BP", "HP"};
 static const char* const kOptLfoShape[]  = {"Sin", "Tri", "Saw", "Sqr", "S&H"};
-static const char* const kOptLfoSync[]   = {"Free", "Key"};
+static const char* const kOptLfoSync[]   = {"Free", "Key", "Beat"};
+static const char* const kOptLfoDiv[]    = {"8Bar", "4Bar", "2Bar", "1Bar", "1/2", "1/2T", "1/4D", "1/4",
+                                            "1/4T", "1/8D", "1/8",  "1/8T", "1/16", "16T", "1/32"};
+const float kLfoDivBeats[kNumLfoDivs]    = {32.f, 16.f, 8.f, 4.f, 2.f, 4.f / 3.f, 1.5f, 1.f,
+                                            2.f / 3.f, 0.75f, 0.5f, 1.f / 3.f, 0.25f, 1.f / 6.f, 0.125f};
 static const char* const kOptVoiceMode[] = {"Poly", "Mono", "Leg"};
 static const char* const kOptRoute[]     = {"Off", "Ser", "Par", "Splt"};
 static const char* const kOptFilt2Mode[] = {"LP", "HP", "BP", "Ntch"};
@@ -34,6 +38,9 @@ static const char* const kLongModDst[]    = {"Off",       "Pitch",     "Osc 2 Pi
                                              "Noise",     "Amp",       "Pan",         "LFO 1 Rate"};
 static const char* const kLongArpMode[]   = {"Off", "Up", "Down", "Up/Down", "Random", "As Played"};
 static const char* const kLongArpRate[]   = {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"};
+static const char* const kLongLfoDiv[]    = {"8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/2 triplet",
+                                             "1/4 dotted", "1/4", "1/4 triplet", "1/8 dotted", "1/8",
+                                             "1/8 triplet", "1/16", "1/16 triplet", "1/32"};
 static const char* const kLongDelayTime[] = {"1/16", "1/8T", "1/8", "1/8 dotted", "1/4", "1/4 dotted", "1/2"};
 
 const char* optionLongName(int id, int index) {
@@ -44,7 +51,7 @@ const char* optionLongName(int id, int index) {
         {kOptSubShape, kLongSubShape}, {kOptFiltMode, kLongFiltMode}, {kOptLfoShape, kLongLfoShape},
         {kOptVoiceMode, kLongVoiceMode}, {kOptRoute, kLongRoute}, {kOptFilt2Mode, kLongFilt2Mode},
         {kOptModSrc, kLongModSrc}, {kOptModDst, kLongModDst}, {kOptArpMode, kLongArpMode},
-        {kOptArpRate, kLongArpRate}, {kOptDelayTime, kLongDelayTime},
+        {kOptArpRate, kLongArpRate}, {kOptDelayTime, kLongDelayTime}, {kOptLfoDiv, kLongLfoDiv},
     };
     for (const auto& m : kMap)
         if (m.shortNames == p.options) return m.longNames[index];

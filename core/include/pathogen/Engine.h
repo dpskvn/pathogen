@@ -126,6 +126,8 @@ private:
     long long arpGridStep_ = 0; // grid step last played while synced
     bool arpWaitGrid_ = true;   // next synced step must find its place on the grid
     void arpFire(float stepSamples, float elapsedSamples);
+    void lfoBeatTick();
+    double lfoBeatPhase_[2] = {0.0, 0.0}; // beat-synced LFO phases (LFO 1, LFO 2)
     float arpToNext_ = 0.f; // samples until the next step
     float arpToOff_ = 0.f;  // samples until the sounding note is released
     int arpNote_ = -1;

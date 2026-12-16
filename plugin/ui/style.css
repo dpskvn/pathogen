@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mid { height: 308px; } .left { flex: 1; flex-direction: column; gap: var(--gap-rows); min-width: 0; }
 .s-osc1 { flex: 0 0 196px; } .s-osc2 { flex: 0 0 312px; } .s-mixer { flex: 0 0 252px; } .s-filter1 { flex: 1; }
 .s-filter2 { flex: 0 0 280px; } .s-fenv { flex: 0 0 214px; } .s-aenv { flex: 1; }
-.s-lfo1 { flex: 0 0 236px; } .s-lfo2 { flex: 0 0 176px; } .s-matrix { flex: 1; }
+.s-lfo1 { flex: 0 0 292px; } .s-lfo2 { flex: 0 0 176px; } .s-matrix { flex: 1; }
 .s-infection { flex: 0 0 402px; }
 .s-arp { flex: 0 0 372px; } .s-fx { flex: 0 0 362px; } .s-global { flex: 1; }
 
