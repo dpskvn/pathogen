@@ -40,8 +40,18 @@ jobs:
           cmake --build build/native --parallel
       - name: Engine tests
         run: ./build/native/engine-tests
-      - name: Move module checks
+      - name: Move module checks (incl. realtime tripwire)
         run: ./build/native/move-harness build/native/move-native/dsp.so build/harness-out
+      # Schwung's own help-text and knob-page checks, from a pinned Schwung commit.
+      # Bump the ref now and then (tools/schwung_checks.mjs says if Schwung changed shape).
+      - uses: actions/checkout@v7
+        with:
+          repository: charlesvestal/schwung
+          ref: 5271768839ae375aed42c6c7971e5c8e75916aa1 # main, 2026-12-14
+          path: .schwung
+          persist-credentials: false
+      - name: Schwung's checks (help text, knob pages)
+        run: node tools/schwung_checks.mjs .schwung build/harness-out
       - name: UI parameter data is up to date
         run: |
           ./scripts/gen-ui-data.sh

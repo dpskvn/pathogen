@@ -46,7 +46,7 @@ echo "=== Compiling dsp.so ==="
 echo "=== Compiling pathogen-bench (static) ==="
 "$CXX" $FLAGS -static tools/bench.cpp $CORE_SRC -o "$OUT/pathogen-bench"
 "$CXX" $FLAGS -static tools/engine_tests.cpp $CORE_SRC -o "$OUT/engine-tests"
-"$CXX" -std=c++17 -O2 tools/move_harness.cpp -o "$OUT/move-harness" -ldl
+"$CXX" -std=c++17 -O2 tools/move_harness.cpp -o "$OUT/move-harness" -ldl -rdynamic
 
 echo "=== Checks ==="
 file "$OUT/dsp.so"

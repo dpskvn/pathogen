@@ -33,6 +33,7 @@ VERSION     the version, and the only place it is written by hand
 cmake -S . -B build/native -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build build/native
 ./build/native/engine-tests
 ./build/native/move-harness build/native/move-native/dsp.so build/harness-out
+node tools/schwung_checks.mjs <schwung checkout> build/harness-out   # Schwung's help + knob-page checks
 ./scripts/gen-ui-data.sh        # after changing parameters, options or presets; commit the result
 
 cmake -S . -B build/plugin && cmake --build build/plugin --target Pathogen_AU Pathogen_VST3 Pathogen_Standalone
@@ -43,7 +44,9 @@ PATHOGEN_UI_SELFTEST=1 build/plugin/plugin/Pathogen_artefacts/Release/Standalone
 ./scripts/install-move.sh       # needs the Move on the network (move.local); ask the user to power it on
 ```
 
-The aarch64 test binaries in `build/move/` can run in the arm64 podman VM without the device.
+The aarch64 test binaries in `build/move/` can run in the arm64 podman VM without the device:
+`podman run --rm --arch arm64 -v "$PWD:/build" -w /build public.ecr.aws/docker/library/debian:bookworm ./build/move/move-harness dist/pathogen/dsp.so`.
+That is also how to run the realtime tripwire locally: it only works on Linux (see below).
 `plugin/ui/index.html` opens in a browser with a mock bridge, for UI work without a host.
 
 ## Rules that are easy to break
@@ -55,6 +58,16 @@ The aarch64 test binaries in `build/move/` can run in the arm64 podman VM withou
 - **Move knob pages** (`move/pathogen_move.cpp`): `move-harness` fails on duplicate keys, two knobs
   with the same label on one page, or knobs missing from chain_params. Short labels must be
   distinct within a page.
+- **Realtime**: Schwung runs `render_block`, `on_midi` and every live `set_param`/`get_param` on
+  the audio callback (only `create_instance`/`destroy_instance` and the state-restoring
+  `set_param` run on a loader thread). No allocation, file I/O, logging (`host->log`, `fprintf`),
+  locks or threads there; `get_param` is called on every screen repaint. `move-harness` enforces
+  this on Linux with `tools/rt_tripwire.h`, which intercepts those calls (the harness is linked
+  with `-rdynamic`) while it drives every parameter, preset, Mutate and the transport. On macOS
+  it prints "skipped".
+- **Help text** (`move/help.json`): top-level `children`, lines at most 128 px wide in Schwung's
+  font (about 20 characters), ASCII only. `tools/schwung_checks.mjs` measures it with Schwung's
+  own test.
 - **Schwung ABI**: `move/schwung_api.h` must match Schwung's `src/host/plugin_api_v1.h` exactly.
   Using a newer host field (such as `get_beat_position`, Schwung 0.11.5) means raising
   `min_host_version` in `move/module.json` and in the catalog entry.
@@ -76,8 +89,8 @@ The aarch64 test binaries in `build/move/` can run in the arm64 podman VM withou
 
 | Job | Runs |
 |---|---|
-| Core and Move module tests (Linux) | version check, engine tests, move-harness, UI data up to date |
-| Move module | `scripts/build-move.sh`, then the aarch64 tests on an arm64 runner |
+| Core and Move module tests (Linux) | version check, engine tests, move-harness with the realtime tripwire, Schwung's help and knob-page checks (pinned Schwung commit in the workflow), UI data up to date |
+| Move module | `scripts/build-move.sh`, then the aarch64 tests (incl. tripwire) on an arm64 runner |
 | macOS | universal AU/VST3/Standalone, engine tests, auval, pluginval, installer (`scripts/package-mac.sh`) |
 | Windows | x64 VST3/Standalone with WebView2 (NuGet), engine tests, pluginval, Inno Setup installer |
 

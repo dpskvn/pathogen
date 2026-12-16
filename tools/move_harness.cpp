@@ -3,6 +3,12 @@
 // host does and exercises its API, so the module can be checked without a Move.
 //
 //   move-harness path/to/dsp.(so|dylib) [out_dir]
+//
+// On Linux it also checks the realtime rules (tools/rt_tripwire.h): no allocation,
+// file I/O, logging, locks or threads in anything Schwung calls on the audio thread.
+
+// The tripwire replaces printf, open and friends; fortified headers would inline them.
+#undef _FORTIFY_SOURCE
 #include <dlfcn.h>
 #include <math.h>
 #include <stdio.h>
@@ -10,6 +16,7 @@
 #include <string.h>
 
 #include "../move/schwung_api.h"
+#include "rt_tripwire.h"
 
 static int failures = 0;
 #define CHECK(cond, ...)                         \
@@ -26,7 +33,62 @@ static bool python_json_ok(const char* s) {
     return n > 2 && s[0] == '{' && s[n - 1] == '}';
 }
 
-static void hostLog(const char* m) { printf("[host log] %s\n", m); }
+static void hostLog(const char* m) {
+    rt::hit(rt::kPrint, "host->log");
+    printf("[host log] %s\n", m);
+}
+
+// Host transport: 120 BPM, the beat advancing with every rendered block.
+static double g_beat = -1.0; // < 0: transport stopped
+static float hostBpm() { return 120.f; }
+static double hostBeat() { return g_beat; }
+
+// ---- Realtime tripwire around the module's audio-thread entry points ----
+// create_instance and destroy_instance stay unwatched: Schwung runs them on a loader
+// thread. Everything else is treated as running on the audio callback.
+static plugin_api_v2_t g_real;
+static char g_rtReports[12][200];
+static int g_rtReportCount = 0, g_rtViolations = 0;
+
+static void rtCheck(const char* entry, const char* key, const int (&before)[rt::kNumKinds]) {
+    const rt::State& st = rt::state();
+    for (int k = 0; k < rt::kNumKinds; ++k) {
+        if (st.hits[k] == before[k]) continue;
+        ++g_rtViolations;
+        char line[sizeof g_rtReports[0]];
+        snprintf(line, sizeof line, "%s%s%s%s: %s (first call %s)", entry, key ? "(\"" : "", key ? key : "",
+                 key ? "\")" : "", rt::kindName(k), st.firstFn[k]);
+        bool seen = false; // the same finding from a repeated call is reported once
+        for (int i = 0; i < g_rtReportCount && !seen; ++i) seen = strcmp(g_rtReports[i], line) == 0;
+        if (!seen && g_rtReportCount < 12) memcpy(g_rtReports[g_rtReportCount++], line, sizeof line);
+    }
+}
+#define RT_WATCH(entry, key, call)                                         \
+    int before_[rt::kNumKinds];                                            \
+    for (int k_ = 0; k_ < rt::kNumKinds; ++k_) before_[k_] = rt::state().hits[k_]; \
+    rt::resetFirst();                                                      \
+    {                                                                      \
+        rt::Scope scope_;                                                  \
+        call;                                                              \
+    }                                                                      \
+    rtCheck(entry, key, before_)
+
+static void wOnMidi(void* i, const uint8_t* m, int n, int src) { RT_WATCH("on_midi", nullptr, g_real.on_midi(i, m, n, src)); }
+static void wSetParam(void* i, const char* k, const char* v) { RT_WATCH("set_param", k, g_real.set_param(i, k, v)); }
+static int wGetParam(void* i, const char* k, char* b, int n) {
+    int r = 0;
+    RT_WATCH("get_param", k, r = g_real.get_param(i, k, b, n));
+    return r;
+}
+static int wGetError(void* i, char* b, int n) {
+    int r = 0;
+    RT_WATCH("get_error", nullptr, r = g_real.get_error ? g_real.get_error(i, b, n) : 0);
+    return r;
+}
+static void wRender(void* i, int16_t* out, int frames) {
+    RT_WATCH("render_block", nullptr, g_real.render_block(i, out, frames));
+    if (g_beat >= 0.0) g_beat += frames * 120.0 / (60.0 * MOVE_SAMPLE_RATE);
+}
 
 static void dump(const char* dir, const char* name, const char* text) {
     if (!dir) return;
@@ -70,9 +132,29 @@ int main(int argc, char** argv) {
     host.sample_rate = MOVE_SAMPLE_RATE;
     host.frames_per_block = MOVE_FRAMES_PER_BLOCK;
     host.log = hostLog;
+    host.get_bpm = hostBpm;
+    host.get_beat_position = hostBeat;
 
-    plugin_api_v2_t* api = init(&host);
+    plugin_api_v2_t* api;
+    {
+        rt::Scope scope; // move_plugin_init_v2 must not allocate either
+        int before[rt::kNumKinds];
+        for (int k = 0; k < rt::kNumKinds; ++k) before[k] = rt::state().hits[k];
+        rt::resetFirst();
+        api = init(&host);
+        rtCheck("move_plugin_init_v2", nullptr, before);
+    }
     CHECK(api && api->api_version == 2, "api_version != 2");
+    if (!api) return 1;
+    // From here on every call goes through the watching wrappers.
+    g_real = *api;
+    static plugin_api_v2_t watched = *api;
+    watched.on_midi = wOnMidi;
+    watched.set_param = wSetParam;
+    watched.get_param = wGetParam;
+    watched.get_error = wGetError;
+    watched.render_block = wRender;
+    api = &watched;
     void* inst = api->create_instance(".", "{}");
     CHECK(inst, "create_instance returned NULL");
 
@@ -251,9 +333,70 @@ int main(int argc, char** argv) {
     api->get_param(inst, "state", buf2, sizeof buf2);
     CHECK(strcmp(buf, buf2) != 0, "mutate Go! did not change the patch");
 
+    // Realtime sweep: every parameter turned to its extremes while a chord plays
+    // through the arp, with the host transport running, then every preset and Mutate.
+    {
+        static char cp[65536];
+        api->get_param(inst, "chain_params", cp, sizeof cp);
+        g_beat = 0.0;
+        api->set_param(inst, "arp_mode", "Up");
+        api->set_param(inst, "lfo_sync", "Beat");
+        for (int note = 48; note < 60; note += 4) {
+            const uint8_t on[3] = {0x90, (uint8_t)note, 100};
+            api->on_midi(inst, on, 3, MOVE_MIDI_SOURCE_INTERNAL);
+        }
+        int16_t blk[2 * MOVE_FRAMES_PER_BLOCK];
+        int swept = 0;
+        for (const char* k = strstr(cp, "\"key\":\""); k; k = strstr(k + 1, "\"key\":\"")) {
+            char key[64];
+            const char* start = k + 7;
+            const char* end = strchr(start, '"');
+            if (!end || end - start >= (int)sizeof key) continue;
+            memcpy(key, start, (size_t)(end - start));
+            key[end - start] = 0;
+            if (!strcmp(key, "preset") || !strcmp(key, "mutate") || !strcmp(key, "volume")) continue;
+            const char* values[] = {"-9999", "9999", "0", "1", "64"};
+            char back[64];
+            for (const char* v : values) {
+                api->set_param(inst, key, v);
+                api->get_param(inst, key, back, sizeof back);
+                api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
+            }
+            ++swept;
+        }
+        CHECK(swept > 50, "realtime sweep only found %d parameters", swept);
+        for (int p = 0; p < presetCount; ++p) {
+            char idx[16];
+            snprintf(idx, sizeof idx, "%d", p);
+            api->set_param(inst, "preset", idx);
+            api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
+        }
+        for (int i = 0; i < 20; ++i) {
+            api->set_param(inst, "mutate", "Go!");
+            api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
+        }
+        g_beat = -1.0; // transport stops mid-arp
+        for (int i = 0; i < 50; ++i) api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
+        api->get_param(inst, "state", buf, sizeof buf);
+        api->set_param(inst2, "state", buf);
+        api->get_param(inst, "ui_hierarchy", buf, sizeof buf);
+        api->get_error(inst, buf, sizeof buf);
+        const uint8_t panic[3] = {0xB0, 123, 0};
+        api->on_midi(inst, panic, 3, MOVE_MIDI_SOURCE_INTERNAL);
+        api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
+    }
+
     api->destroy_instance(inst2);
     api->destroy_instance(inst);
     dlclose(so);
+
+    if (rt::available()) {
+        for (int i = 0; i < g_rtReportCount; ++i) fprintf(stderr, "FAIL: realtime: %s\n", g_rtReports[i]);
+        CHECK(g_rtViolations == 0, "realtime: %d violation(s) on audio-thread entry points", g_rtViolations);
+        if (!g_rtViolations) printf("realtime: no allocation, I/O, logging, locks or threads on the audio thread\n");
+    } else {
+        printf("realtime: tripwire not available on this platform (Linux only), skipped\n");
+    }
 
     if (failures) {
         printf("%d check(s) failed\n", failures);

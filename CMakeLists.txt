@@ -48,6 +48,8 @@ if(NOT WIN32)
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/move-native")
     add_executable(move-harness tools/move_harness.cpp)
     target_link_libraries(move-harness PRIVATE ${CMAKE_DL_LIBS})
+    # Exported so the module's malloc/printf/... calls reach the realtime tripwire.
+    set_target_properties(move-harness PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
 # ---- Engine tests ----
