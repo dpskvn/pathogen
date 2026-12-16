@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Visualisations, all computed from parameter values alone.
    Each returns an SVG string; app.js re-renders when a dependency key changes. */
 (function () {

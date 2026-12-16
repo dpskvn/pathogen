@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Parameter bridge.  The UI only ever talks to `window.bridge`:
 
      bridge.params                      -> parameter list (from parameters.json)

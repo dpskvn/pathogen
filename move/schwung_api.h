@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Minimal re-declaration of the Schwung plugin ABI (src/host/plugin_api_v1.h
 // in the Schwung repository) so this module builds stand-alone. Layout must
 // match the host exactly, including the reserved tail.

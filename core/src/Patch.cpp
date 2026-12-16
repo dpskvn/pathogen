@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "pathogen/Patch.h"
 
 #include <cstdio>

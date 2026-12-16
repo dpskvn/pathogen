@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Prints engine facts the UI needs as JSON: full option names, which parameters
 // Infect blends, and the values of every factory preset (Infect "strain").
 // Merged into plugin/ui/parameters.json by tools/gen_ui_spec.py.

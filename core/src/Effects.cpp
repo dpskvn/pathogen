@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "pathogen/Effects.h"
 
 #include <cmath>

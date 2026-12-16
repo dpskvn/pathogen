@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Bridge self-test, loaded only with ?selftest=1 (the plugin sets it when the
    PATHOGEN_UI_SELFTEST environment variable is set). Logs through the host. */
 (async function () {

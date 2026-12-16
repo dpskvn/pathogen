@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 # Regenerates plugin/ui/parameters.json and parameters.js from the engine and
 # the Move module. Run after changing parameters, options or presets.
 set -e

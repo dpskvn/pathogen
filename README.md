@@ -95,3 +95,16 @@ cmake -S . -B build/native -G Ninja -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build
 ./scripts/install-move.sh          # MOVE_HOST=... to override move.local
 ./scripts/bench-move.sh            # run the benchmark on the device
 ```
+
+## License
+
+- **MIT** ([LICENSE](LICENSE)): the synth core (`core/`), the Move module (`move/`), the web UI
+  (`plugin/ui/`, also shipped in the Move module), tools and scripts.
+- **AGPL-3.0-only** ([plugin/LICENSE](plugin/LICENSE)): the AU/VST3/Standalone plugin wrapper
+  (`plugin/` except `plugin/ui/`), because it links JUCE, used here under its AGPLv3 option.
+  Plugin binaries built from this repo are therefore AGPLv3 as a whole.
+- Fonts in `plugin/ui/fonts/` are under the SIL Open Font License (the `OFL-*.txt` files).
+- `move/schwung_api.h` re-declares the plugin ABI of
+  [Schwung](https://github.com/charlesvestal/schwung) (MIT, © Charles Vestal).
+
+Each source file carries an `SPDX-License-Identifier` line.

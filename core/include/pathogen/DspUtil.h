@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Small, allocation-free DSP helpers shared by the whole engine.
 #pragma once
 

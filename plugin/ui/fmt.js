@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Raw integer -> musical units, from the `display` formulas in parameters.json.
    Keyed by parameter key (the `display` strings are prose, not machine-readable). */
 (function () {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pathogen — Schwung (Ableton Move) sound generator module.
 //
 // Thin adapter between the Schwung plugin API v2 and pathogen::Engine.

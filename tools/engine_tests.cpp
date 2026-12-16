@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // engine-tests: behavioural tests for the core engine (unison, arp, mono,
 // mod matrix) plus a randomized parameter fuzz that checks the output stays
 // finite and bounded.

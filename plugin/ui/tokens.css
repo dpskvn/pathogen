@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* PATHOGEN design tokens — "Specimen Sheet": light, clinical lab-notebook panel.
    Everything visual in style.css reads from these custom properties. */
 
@@ -31,7 +32,7 @@
   --line-hi: #45422f;        /* focus / strong border */
   --edge: #6b674e;           /* interactive control edges: >= 3:1 against panel (WCAG non-text) */
 
-  /* ---- text (all >= 4.5:1 on --ink-1; see docs/ui/tokens.md for measured ratios) ---- */
+  /* ---- text (all >= 4.5:1 on --ink-1) ---- */
   --fg: #1b1b17;             /* values, titles */
   --fg-dim: #3a382b;         /* knob labels */
   --fg-faint: #57553f;       /* tertiary: units, hints */

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Runs the static benchmark binary on the Move. Override the host with MOVE_HOST=...
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

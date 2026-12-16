@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "pathogen/Mutate.h"
 
 #include <cmath>

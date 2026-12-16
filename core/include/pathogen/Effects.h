@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Master effects: stereo chorus and tempo-synced ping-pong delay.
 // Buffers are allocated in prepare() (not real-time); process() never allocates.
 // Plain malloc rather than std::vector keeps the Move module free of the C++ runtime.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // move-harness: loads the Move module (built natively) the way the Schwung
 // host does and exercises its API, so the module can be checked without a Move.
 //

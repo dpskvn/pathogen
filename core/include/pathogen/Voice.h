@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // One synth voice: 2 oscillators + sub + noise -> saturation -> filter 1/2
 // (off / serial / parallel / split) -> VCA.
 //

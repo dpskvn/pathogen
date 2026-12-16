@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* PATHOGEN — "Culture Plate". Reads tokens.css only; no literal colours below except tints of tokens. */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--ink-0); color: var(--fg); font: 400 var(--fs-sm)/1.25 var(--font-ui); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }

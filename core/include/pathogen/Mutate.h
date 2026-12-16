@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Mutation: musically constrained randomization of a patch.
 #pragma once
 

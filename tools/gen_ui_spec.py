@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Builds the web UI's parameter data (plugin/ui/parameters.json and .js) from
 the Move module's own chain_params and ui_hierarchy (dumped by move-harness) and
 engine facts printed by ui-data, plus display formulas for each parameter.

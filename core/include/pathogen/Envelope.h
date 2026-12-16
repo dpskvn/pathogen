@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Analog-style exponential ADSR, evaluated at control rate.
 #pragma once
 

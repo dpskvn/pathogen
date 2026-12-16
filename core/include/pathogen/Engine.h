@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pathogen engine: the platform-independent synth.
 //
 // Real-time contract: after prepare(), no method allocates, locks, logs or

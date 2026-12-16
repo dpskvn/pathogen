@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pathogen — parameter table.
 //
 // This list is the single source of truth for every parameter. The Move

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Factory presets, shared by the Move module and the desktop plugin.
 // A preset lists only the parameters that differ from the defaults.
 #pragma once

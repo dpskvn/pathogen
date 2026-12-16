@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* PATHOGEN UI — builds every control from parameters.json via the bridge.
    Layout is data (LAYOUT below); control behaviour is generic, so a new parameter only
    needs a line in LAYOUT (unplaced parameters are appended to a "More" panel, never dropped). */

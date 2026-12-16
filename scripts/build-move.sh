@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Cross-compiles the Move module (and the benchmark) for aarch64 Linux.
 # Runs itself inside a Docker/Podman container unless CROSS_PREFIX is set.
 #

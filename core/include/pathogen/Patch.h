@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Patch (de)serialization as a flat JSON object: {"_v":1,"cutoff":96,...}.
 // Allocation-free so it can run on the Move's audio thread.
 #pragma once

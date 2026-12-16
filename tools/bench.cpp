@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // pathogen-bench: CPU benchmark and demo renderer for the core engine.
 //
 //   pathogen-bench                     benchmark the worst-case patch, 8 voices

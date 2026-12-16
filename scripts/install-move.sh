@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Copies the built module to the Move. Override the host with MOVE_HOST=...
 # Files are uploaded under a temporary name and renamed into place, so a
 # dsp.so that Schwung currently has loaded is never overwritten in place.
