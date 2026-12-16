@@ -49,8 +49,11 @@ notarize() { # <file>: submit, wait, fail with the log unless accepted
 SIGNED=0
 NOTARIZE=0
 if [ "${MAC_SIGN:-0}" = 1 ]; then
-    APP_ID="$(security find-identity -v -p codesigning | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')"
-    INST_ID="$(security find-identity -v | grep -o '"Developer ID Installer: [^"]*"' | head -1 | tr -d '"')"
+    # (|| true: with pipefail a missing identity would otherwise end the script before the message below)
+    APP_ID="$(security find-identity -v -p codesigning | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)"
+    INST_ID="$(security find-identity -v | grep -o '"Developer ID Installer: [^"]*"' | head -1 | tr -d '"' || true)"
+    echo "signing identities: Developer ID Application $([ -n "$APP_ID" ] && echo found || echo MISSING)," \
+        "Developer ID Installer $([ -n "$INST_ID" ] && echo found || echo MISSING)"
     [ -n "$APP_ID" ] || { echo "error: no Developer ID Application identity in the keychain" >&2; exit 1; }
     [ -n "$INST_ID" ] || { echo "error: no Developer ID Installer identity in the keychain" >&2; exit 1; }
     for c in "${COMPONENTS[@]}"; do
