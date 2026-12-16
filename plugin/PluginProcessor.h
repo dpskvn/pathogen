@@ -40,6 +40,17 @@ public:
     // records it. Message thread only.
     void mutate();
 
+    // Live scope: copies the most recent `count` output samples (mono, oldest
+    // first) into dest. Any thread; the audio thread only ever writes.
+    static constexpr int kScopeSize = 4096;
+    static_assert((kScopeSize & (kScopeSize - 1)) == 0, "scope size must be a power of two");
+    void readScope(float* dest, int count) const;
+    int activeVoices() const { return voicesSounding.load(std::memory_order_relaxed); }
+    int maxVoices() const { return engine.polyphony(); }
+
+    // UI self-test only: holds or releases middle C from any thread.
+    void testNote(bool on) { pendingTestNote.store(on ? 1 : 0); }
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void syncParams();
@@ -52,6 +63,12 @@ private:
     pathogen::Engine engine;
     std::atomic<int> currentProgram{0};
     std::atomic<float>* mutateButton = nullptr;
+    // Scope ring buffer. Relaxed atomics: a frame can mix two blocks, which a
+    // scope can live with, and the audio thread never waits.
+    std::array<std::atomic<float>, kScopeSize> scope{};
+    std::atomic<int> scopeWrite{0};
+    std::atomic<int> voicesSounding{0};
+    std::atomic<int> pendingTestNote{-1};
     uint32_t mutateSeed = 0x51ED270Bu;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PathogenProcessor)

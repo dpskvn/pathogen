@@ -333,10 +333,46 @@
       <div><div class="wm">PATHOGEN</div><div class="tag">analog contagion</div></div></div>
       <div class="pbrowse" data-key="preset"><span class="cap">Strain bank</span><button class="step" id="p-prev" type="button" aria-label="Previous preset">◀</button><button class="pname" id="p-name" type="button" aria-haspopup="listbox" aria-label="Preset"><span class="pn"></span><span class="chev" aria-hidden="true">▾</span></button><button class="step" id="p-next" type="button" aria-label="Next preset">▶</button></div>
       <div class="lcd idle" id="readout" role="status" aria-live="off"><div class="ro-l"><div id="ro-sec"></div><div id="ro-heard"></div></div><div id="ro-val"></div></div>
-      <div class="scope" title="Optional: needs a scope feed from the engine"><span>optional · live scope</span></div>`;
+      <div class="scope" role="img" aria-label="Output scope"><canvas></canvas><div class="vc"><b>0</b><span>/ 16</span><i>voices</i></div></div>`;
     return hd;
   }
   const hd = header();
+
+  /* ---------------------------------------------------------------- live scope + voice count */
+  (function scope() {
+    const box = $(".scope", hd), cv = $("canvas", box), vb = $(".vc b", box), vm = $(".vc span", box);
+    const g = cv.getContext("2d");
+    let frame = null, drawn = true, lastVoices = -1;
+    bridge.onScope(f => {
+      frame = f; drawn = false;
+      // The count is cheap text, so it updates even while the page is not being painted.
+      if (f.v !== lastVoices) {
+        lastVoices = f.v;
+        vb.textContent = f.v; vm.textContent = "/ " + f.max;
+        box.setAttribute("aria-label", "Output scope, " + f.v + " of " + f.max + " voices sounding");
+        box.classList.toggle("live", f.v > 0);
+      }
+    });
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    function draw() {
+      if (!drawn && frame) {
+        drawn = true;
+        const r = cv.getBoundingClientRect(), dpr = (window.devicePixelRatio || 1);
+        const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        g.clearRect(0, 0, W, H);
+        g.strokeStyle = css("--d-grid"); g.lineWidth = dpr;
+        g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+        const w = frame.w || [];
+        g.strokeStyle = css("--d-host"); g.lineWidth = 1.4 * dpr; g.lineJoin = "round";
+        g.beginPath();
+        w.forEach((y, i) => { const px = i / (w.length - 1) * W, py = H / 2 - Math.max(-1, Math.min(1, y)) * (H / 2 - dpr); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+        g.stroke();
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  })();
   const nPresets = byKey.preset.max + 1;
   $("#p-prev", hd).onclick = () => setValue("preset", (get("preset") + nPresets - 1) % nPresets);
   $("#p-next", hd).onclick = () => setValue("preset", (get("preset") + 1) % nPresets);

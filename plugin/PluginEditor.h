@@ -26,7 +26,8 @@ private:
     static Relays makeRelays();
     juce::WebBrowserComponent::Options makeOptions();
     static std::optional<juce::WebBrowserComponent::Resource> serve(const juce::String& path);
-    void timerCallback() override; // tells the page when the program changes
+    void timerCallback() override; // program changes and scope frames
+    void sendScope();
 
     PathogenProcessor& owner;
     Relays relays; // must exist before the browser, which registers them
@@ -34,6 +35,8 @@ private:
     std::vector<std::unique_ptr<juce::WebSliderParameterAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<juce::WebComboBoxParameterAttachment>> comboAttachments;
     int shownProgram = -1;
+    int shownVoices = -1;
+    bool scopeWasSilent = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PathogenEditor)
 };

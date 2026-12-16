@@ -7,6 +7,9 @@
      bridge.onChange((key, value, origin) => ...)   host/automation/preset change (host -> UI)
      bridge.trigger("mutate")           -> momentary action
      bridge.getStrain(index)            -> {key: int} values of factory strain `index`
+     bridge.onScope(({w, v, max}) => ...) -> live output: w = 256 samples (-1..1), v = voices
+                                           sounding, max = polyphony (plugin only; a demo wave
+                                           in the mock; never on the Move)
      bridge.ready                       -> Promise, resolved once the host has sent its values
      bridge.kind                        -> "mock" | "juce" | "schwung"
 
@@ -33,6 +36,7 @@
       get: k => values[k],
       getStrain: strain,
       begin() {}, end() {},
+      onScope() {},
       onChange(cb) { listeners.push(cb); },
       emit(k, v, origin) { values[k] = v; listeners.forEach(cb => cb(k, v, origin)); },
     };
@@ -66,6 +70,21 @@
         const v = clamp(isEnum(p) ? Math.floor(r() * (hi + 1)) : b.values[p.key] + (r() * 2 - 1) * (hi - lo) * 0.3 * depth, p);
         if (v !== b.values[p.key]) b.emit(p.key, v, "mutate");
       });
+    };
+    // Demo scope for designing without a host: a wave shaped by osc 1, drifting slightly.
+    b.onScope = cb => {
+      let t = 0;
+      setInterval(() => {
+        t += 1;
+        const shape = b.values.osc1_shape / 127, w = [];
+        for (let i = 0; i < 256; i++) {
+          const ph = (i / 256 * 2.5 + t * 0.002) % 1;
+          const sine = Math.sin(2 * Math.PI * ph), saw = 2 * ph - 1, pulse = ph < 0.5 ? 1 : -1;
+          const x = shape < 0.5 ? sine + (saw - sine) * shape * 2 : saw + (pulse - saw) * (shape - 0.5) * 2;
+          w.push(0.6 * x);
+        }
+        cb({ w, v: 3, max: 16 });
+      }, 66);
     };
     b.loadPreset(0);
     return b;
@@ -106,6 +125,7 @@
     const setPreset = J.getNativeFunction("setPreset");
     b.trigger = name => { if (name === "mutate") mutate(); };
     window.__JUCE__.backend.addEventListener("preset", idx => b.emit("preset", Number(idx), "host"));
+    b.onScope = cb => window.__JUCE__.backend.addEventListener("scope", frame => cb(frame));
     const getPreset = J.getNativeFunction("getPreset");
     b.ready = getPreset().then(idx => b.emit("preset", Number(idx), "host"));
     return b;

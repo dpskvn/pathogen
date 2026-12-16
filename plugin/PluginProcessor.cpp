@@ -101,6 +101,10 @@ void PathogenProcessor::handleMidi(const juce::MidiMessage& m) {
 void PathogenProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
     syncParams(); // engine ignores values that did not change
+    if (const int t = pendingTestNote.exchange(-1); t >= 0) {
+        if (t) engine.noteOn(60, 100);
+        else engine.noteOff(60);
+    }
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
             if (auto bpm = pos->getBpm()) engine.setTempo((float)*bpm);
@@ -138,6 +142,15 @@ void PathogenProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
         handleMidi(meta.getMessage());
     }
     if (pos < numSamples) render(pos, numSamples - pos);
+
+    // Feed the editor's scope (cheap: one store per sample, no locks).
+    int w = scopeWrite.load(std::memory_order_relaxed);
+    for (int i = 0; i < numSamples; ++i) {
+        scope[(size_t)w].store(R ? 0.5f * (L[i] + R[i]) : L[i], std::memory_order_relaxed);
+        w = (w + 1) & (kScopeSize - 1);
+    }
+    scopeWrite.store(w, std::memory_order_release);
+    voicesSounding.store(engine.activeVoices(), std::memory_order_relaxed);
     for (int ch = 2; ch < numCh; ++ch) buffer.clear(ch, 0, numSamples);
 }
 
@@ -154,6 +167,13 @@ void PathogenProcessor::setCurrentProgram(int index) {
     presetValues(index, values);
     // Go through the parameters (not the engine) so the host and UI see the change.
     for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
+}
+
+void PathogenProcessor::readScope(float* dest, int count) const {
+    count = juce::jmin(count, kScopeSize);
+    const int end = scopeWrite.load(std::memory_order_acquire);
+    for (int i = 0; i < count; ++i)
+        dest[i] = scope[(size_t)((end - count + i) & (kScopeSize - 1))].load(std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* PathogenProcessor::createEditor() { return new PathogenEditor(*this); }

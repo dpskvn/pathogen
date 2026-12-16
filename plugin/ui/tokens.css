@@ -48,13 +48,13 @@
   --tab-fg: #efe8d0;
 
   /* ---- derived surfaces (overridden per theme) ---- */
-  --on-host: #f7f2de; --on-spore: #1a0620; --hazard-text: var(--hazard);
-  --sec-bg: rgba(239,232,208,.96); --trk: #2c4c3b; --hilite: rgba(255,255,255,.10);
+  --on-host: #f7f2de; --on-spore: #f7f2de; --hazard-text: #8c2f06;
+  --sec-bg: rgba(239,232,208,.96); --trk: #cfc59c; --hilite: rgba(255,255,255,.55);
   --stage-glow: repeating-linear-gradient(0deg, rgba(60,55,30,.06) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(60,55,30,.06) 0 1px, transparent 1px 16px);
-  --mold-1: rgba(107,47,160,.28); --mold-2: rgba(232,107,255,.40);
-  --dish-0: #f4eed7; --dish-1: #0a1510;
+  --mold-1: rgba(107,47,160,.28); --mold-2: rgba(107,47,160,.34);
+  --dish-0: #f4eed7; --dish-1: #e1d8b6;
   /* "display windows" (LCD, preset name, strain, graphs): same dark window in every theme */
-  --d-bg: #1b1b17; --d-edge: #2f5242; --d-host: #7dff6a; --d-amber: #ffb627; --d-spore: #e86bff; --d-dim: #a6c0b0; --d-grid: #1b3427; --d-fill: rgba(125,255,106,.13);
+  --d-bg: #1b1b17; --d-edge: #1b1b17; --d-host: #8cf27a; --d-amber: #ffb627; --d-spore: #e68cff; --d-dim: #c5c2aa; --d-grid: #38382d; --d-fill: rgba(140,242,122,.14);
 
   /* ---- type ---- */
   --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
