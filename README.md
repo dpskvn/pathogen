@@ -21,7 +21,7 @@ tools/     pathogen-bench (CPU benchmark + demo WAV), move-harness (host simulat
 scripts/   aarch64 cross build (Docker/Podman), install + benchmark on the Move, gen-ui-data.sh
 ```
 
-## Engine (v0.5)
+## Engine
 
 Per voice: 2 oscillators with a continuous shape morph (sine → triangle → saw → pulse,
 polyBLEP/BLAMP band-limited), PWM, osc 2 detune / semitone / FM from osc 1 / band-limited
@@ -96,7 +96,25 @@ cmake -S . -B build/native -G Ninja -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build
 ./scripts/build-move.sh            # -> dist/pathogen/, dist/pathogen-module.tar.gz
 ./scripts/install-move.sh          # MOVE_HOST=... to override move.local
 ./scripts/bench-move.sh            # run the benchmark on the device
+
+# macOS installer from a plugin build (unsigned unless MAC_SIGN=1, see RELEASING.md)
+./scripts/package-mac.sh build/plugin/plugin/Pathogen_artefacts/Release
 ```
+
+Windows builds need the `Microsoft.Web.WebView2` NuGet package (for the plugin's web UI); point
+`-DJUCE_WEBVIEW2_PACKAGE_LOCATION=` at the folder holding it, as the CI does.
+
+## Install
+
+Installers for macOS (AU, VST3, Standalone; signed and notarized) and Windows (VST3,
+Standalone) are on the [releases page](https://github.com/dpskvn/pathogen/releases). On the Move,
+install Pathogen with Schwung Manager, or download `pathogen-module.tar.gz` from a release and use
+**Install Custom Module**. Needs Schwung 0.11.5 or later.
+
+## Releases and CI
+
+Every push is built and tested on Linux, macOS and Windows; tagging `vX.Y.Z` publishes a release.
+The version lives in `VERSION`. See [RELEASING.md](RELEASING.md).
 
 ## License
 

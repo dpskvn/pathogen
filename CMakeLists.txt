@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
-project(Pathogen VERSION 0.1.0 LANGUAGES C CXX)
+# The one place the version lives (scripts/release.sh bumps it).
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PATHOGEN_VERSION LIMIT_COUNT 1)
+project(Pathogen VERSION ${PATHOGEN_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,6 +11,10 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(PATHOGEN_BUILD_PLUGIN "Build the JUCE AU/VST3 plugin" ON)
+
+# Windows: link the C runtime statically (no VC++ redistributable needed) and read sources as UTF-8.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 
 # ---- Core (shared by the Move module, the plugin and the tools) ----
 add_library(pathogen_core STATIC
@@ -34,13 +40,15 @@ if(PATHOGEN_BUILD_PLUGIN)
 endif()
 
 # ---- Move module, built natively for testing with move-harness ----
-# (The real aarch64 build is scripts/build-move.sh.)
-add_library(pathogen_move_native MODULE move/pathogen_move.cpp)
-target_link_libraries(pathogen_move_native PRIVATE pathogen_core)
-set_target_properties(pathogen_move_native PROPERTIES PREFIX "" OUTPUT_NAME "dsp" SUFFIX ".so"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/move-native")
-add_executable(move-harness tools/move_harness.cpp)
-target_link_libraries(move-harness PRIVATE ${CMAKE_DL_LIBS})
+# (The real aarch64 build is scripts/build-move.sh.) Needs dlopen, so not on Windows.
+if(NOT WIN32)
+    add_library(pathogen_move_native MODULE move/pathogen_move.cpp)
+    target_link_libraries(pathogen_move_native PRIVATE pathogen_core)
+    set_target_properties(pathogen_move_native PROPERTIES PREFIX "" OUTPUT_NAME "dsp" SUFFIX ".so"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/move-native")
+    add_executable(move-harness tools/move_harness.cpp)
+    target_link_libraries(move-harness PRIVATE ${CMAKE_DL_LIBS})
+endif()
 
 # ---- Engine tests ----
 add_executable(engine-tests tools/engine_tests.cpp)

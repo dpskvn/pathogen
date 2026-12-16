@@ -1,0 +1,215 @@
+# SPDX-License-Identifier: MIT
+# Builds and tests everything on every push and pull request. A v* tag also signs,
+# notarizes and publishes a GitHub release (see RELEASING.md).
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: [release.json, '**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  IS_RELEASE: ${{ github.ref_type == 'tag' }}
+
+jobs:
+  core:
+    name: Core and Move module tests (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        run: ./scripts/check-version.sh ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      - name: Build
+        run: |
+          cmake -S . -B build/native -DPATHOGEN_BUILD_PLUGIN=OFF
+          cmake --build build/native --parallel
+      - name: Engine tests
+        run: ./build/native/engine-tests
+      - name: Move module checks
+        run: ./build/native/move-harness build/native/move-native/dsp.so build/harness-out
+      - name: UI parameter data is up to date
+        run: |
+          ./scripts/gen-ui-data.sh
+          git diff --exit-code -- plugin/ui/parameters.json plugin/ui/parameters.js \
+            || { echo "::error::plugin/ui/parameters.* are stale: run scripts/gen-ui-data.sh and commit"; exit 1; }
+
+  move:
+    name: Move module (aarch64 cross build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: ./scripts/build-move.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: move-module
+          path: dist/pathogen-module.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: move-test-tools
+          path: |
+            build/move/engine-tests
+            build/move/move-harness
+          if-no-files-found: error
+
+  move-test:
+    name: Move module tests (on arm64)
+    needs: move
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: move-*
+      - name: Engine tests and module checks on aarch64
+        run: |
+          chmod +x move-test-tools/*
+          ./move-test-tools/engine-tests
+          tar -xzf move-module/pathogen-module.tar.gz
+          ./move-test-tools/move-harness pathogen/dsp.so harness-out
+
+  macos:
+    name: macOS plug-ins (universal)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          cmake -S . -B build/plugin -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build/plugin --parallel --target Pathogen_AU Pathogen_VST3 Pathogen_Standalone engine-tests
+      - name: Engine tests
+        run: ./build/plugin/engine-tests
+      - name: auval
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/plugin/plugin/Pathogen_artefacts/Release/AU/Pathogen.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Ptgn Dpsk
+      - name: pluginval
+        run: |
+          curl -sfLO https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval_macOS.zip -d "$RUNNER_TEMP/pluginval"
+          PV="$RUNNER_TEMP/pluginval/pluginval.app/Contents/MacOS/pluginval"
+          "$PV" --strictness-level 5 --skip-gui-tests --validate build/plugin/plugin/Pathogen_artefacts/Release/VST3/Pathogen.vst3
+          "$PV" --strictness-level 5 --skip-gui-tests --validate ~/Library/Audio/Plug-Ins/Components/Pathogen.component
+      - name: Signing keychain
+        if: env.IS_RELEASE == 'true'
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATES_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATES_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_API_KEY }}
+        run: |
+          [ -n "$P12" ] && [ -n "$NOTARY_KEY" ] || { echo "::error::release builds need the signing secrets (RELEASING.md)"; exit 1; }
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASSWORD="$(openssl rand -hex 24)"
+          security create-keychain -p "$KC_PASSWORD" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASSWORD" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/certs.p12"
+          security import "$RUNNER_TEMP/certs.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild
+          rm "$RUNNER_TEMP/certs.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASSWORD" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+      - name: Package
+        env:
+          MAC_SIGN: ${{ env.IS_RELEASE == 'true' && '1' || '0' }}
+          NOTARY_KEY_PATH: ${{ env.IS_RELEASE == 'true' && format('{0}/notary.p8', runner.temp) || '' }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_API_ISSUER_ID }}
+        run: ./scripts/package-mac.sh build/plugin/plugin/Pathogen_artefacts/Release
+      - name: Remove signing material
+        if: always() && env.IS_RELEASE == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/notary.p8"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-installer
+          path: dist/*.pkg
+          if-no-files-found: error
+
+  windows:
+    name: Windows plug-in (x64)
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: WebView2 SDK
+        shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -OutputDirectory "$env:RUNNER_TEMP\webview2" -NonInteractive
+      - name: Build
+        run: |
+          cmake -S . -B build/plugin -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/webview2")"
+          cmake --build build/plugin --config Release --parallel --target Pathogen_VST3 Pathogen_Standalone engine-tests
+      - name: Engine tests
+        run: ./build/plugin/Release/engine-tests.exe
+      - name: pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath "$env:RUNNER_TEMP\pluginval"
+          & "$env:RUNNER_TEMP\pluginval\pluginval.exe" --strictness-level 5 --skip-gui-tests --validate build\plugin\plugin\Pathogen_artefacts\Release\VST3\Pathogen.vst3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $version = (Get-Content VERSION -TotalCount 1).Trim()
+          & $iscc "/DVersion=$version" "/DArtefacts=$PWD\build\plugin\plugin\Pathogen_artefacts\Release" "/O$PWD\dist" scripts\installer-windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: dist/*.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    if: github.ref_type == 'tag'
+    needs: [core, move-test, macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: move-module
+          path: assets
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-installer'
+          path: assets
+          merge-multiple: true
+      - name: Create the release
+        run: |
+          ls -l assets
+          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Pathogen ${TAG#v}" --generate-notes
+      - name: Point release.json at it (read by Schwung Manager on the Move)
+        run: |
+          printf '{\n    "version": "%s",\n    "download_url": "https://github.com/%s/releases/download/%s/pathogen-module.tar.gz"\n}\n' \
+            "${TAG#v}" "$GITHUB_REPOSITORY" "$TAG" > release.json
+          cat release.json
+          SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/release.json" --jq .sha 2>/dev/null || true)"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/release.json" \
+            -f message="release.json: $TAG" -f branch=main -f content="$(base64 -w0 release.json)" \
+            ${SHA:+-f sha="$SHA"} >/dev/null

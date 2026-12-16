@@ -62,7 +62,9 @@ if "${CROSS_PREFIX}readelf" -W --dyn-syms "$OUT/dsp.so" | awk '$5=="UNIQUE"' | g
 fi
 
 echo "=== Packaging ==="
-cat move/module.json > "$DIST/module.json"
+# Version from VERSION, the single source (scripts/check-version.sh keeps module.json in step).
+sed -e "s/\"version\": \"[^\"]*\"/\"version\": \"$(cat VERSION)\"/" move/module.json > "$DIST/module.json"
+grep -q "\"version\": \"$(cat VERSION)\"" "$DIST/module.json" || { echo "error: version not stamped" >&2; exit 1; }
 cat move/help.json > "$DIST/help.json"
 cat "$OUT/dsp.so" > "$DIST/dsp.so"
 chmod +x "$DIST/dsp.so"

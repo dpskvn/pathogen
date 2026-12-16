@@ -17,6 +17,7 @@ juce_add_plugin(Pathogen
     PLUGIN_MANUFACTURER_CODE Dpsk
     PLUGIN_CODE Ptgn
     FORMATS AU VST3 Standalone
+    NEEDS_WEBVIEW2 TRUE
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     VST3_CATEGORIES Instrument Synth
     PRODUCT_NAME "Pathogen")
@@ -40,6 +41,7 @@ juce_add_binary_data(PathogenUI SOURCES ${PATHOGEN_UI_FILES})
 target_sources(Pathogen PRIVATE PluginProcessor.cpp PluginEditor.cpp)
 target_compile_definitions(Pathogen PUBLIC
     JUCE_WEB_BROWSER=1
+    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
