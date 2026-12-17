@@ -105,6 +105,11 @@ jobs:
           cmake --build build/plugin --parallel --target Pathogen_AU Pathogen_VST3 Pathogen_Standalone engine-tests
       - name: Engine tests
         run: ./build/plugin/engine-tests
+      - name: App icon is the handoff's .icns
+        run: |
+          for b in Standalone/Pathogen.app AU/Pathogen.component VST3/Pathogen.vst3; do
+            cmp "build/plugin/plugin/Pathogen_artefacts/Release/$b/Contents/Resources/AppIcon.icns" plugin/icons/Pathogen.icns
+          done
       - name: auval
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -176,6 +181,13 @@ jobs:
           cmake --build build/plugin --config Release --parallel --target Pathogen_VST3 Pathogen_Standalone engine-tests
       - name: Engine tests
         run: ./build/plugin/Release/engine-tests.exe
+      - name: App icon is the handoff's .ico
+        run: |
+          # The .exe's resource file embeds this generated icon; the VST3 folder icon is a copy of it.
+          A=build/plugin/plugin/Pathogen_artefacts
+          cmp "$A/JuceLibraryCode/icon.ico" plugin/icons/Pathogen.ico
+          cmp "$A/Release/VST3/Pathogen.vst3/Plugin.ico" plugin/icons/Pathogen.ico
+          grep -q 'icon.ico' "$A/JuceLibraryCode/Pathogen_resources.rc"
       - name: pluginval
         shell: pwsh
         run: |

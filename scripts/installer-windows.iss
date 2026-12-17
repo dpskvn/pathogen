@@ -20,6 +20,9 @@ MinVersion=10.0
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayName=Pathogen {#Version}
+SetupIconFile=..\plugin\icons\Pathogen.ico
+; The icon file itself, so Apps & features shows it even without the standalone app.
+UninstallDisplayIcon={app}\Pathogen.ico
 WizardStyle=modern
 
 [Types]
@@ -34,6 +37,7 @@ Name: "app"; Description: "Standalone app"; Types: full custom
 Source: "{#Artefacts}\VST3\Pathogen.vst3\*"; DestDir: "{commoncf64}\VST3\Pathogen.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Artefacts}\Standalone\Pathogen.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\plugin\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\plugin\icons\Pathogen.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Pathogen"; Filename: "{app}\Pathogen.exe"; Components: app

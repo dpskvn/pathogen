@@ -17,8 +17,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------------- header ---------------- */
 .top { position: absolute; left: 12px; right: 12px; top: 8px; height: 44px; display: flex; align-items: center; gap: 12px; z-index: 5; }
 .logo { display: flex; align-items: center; gap: 8px; flex: 0 0 188px; }
-.logo svg { width: 36px; height: 36px; fill: var(--host); }
-.logo .lg-ring { fill: none; stroke: var(--host); stroke-width: 2; stroke-dasharray: 3 3; }
+.logo svg { width: 36px; height: 36px; flex: none; }
 .wm { font: 400 26px/1 var(--font-display); letter-spacing: .09em; color: var(--fg); }
 .tag { font-size: var(--fs-2xs); letter-spacing: .06em; color: var(--fg-faint); text-transform: uppercase; margin-top: 2px; }
 .pbrowse { display: flex; align-items: center; gap: 4px; flex: 0 0 360px; position: relative; }
@@ -220,7 +219,6 @@ body.stacked { overflow: auto; --k-hero: 78px; --k-shape: 72px; --k-md: 54px; --
 .fil { stroke-linecap: butt; }
 .ptr line { stroke: var(--line-hi); }
 .knob-body:hover .ptr line, .drag .ptr line { stroke: var(--amber); }
-.logo svg { fill: var(--fg); } .logo .lg-ring { stroke: var(--fg); fill: none; }
 .wm { letter-spacing: .12em; }
 .lcd, .pname { box-shadow: inset 0 0 0 2px #3a3a2e; }
 .tog-b.on .led { box-shadow: none; }

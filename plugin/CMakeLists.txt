@@ -21,7 +21,19 @@ juce_add_plugin(Pathogen
     NEEDS_WEBVIEW2 TRUE
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     VST3_CATEGORIES Instrument Synth
+    ICON_BIG ${CMAKE_CURRENT_SOURCE_DIR}/icons/icon-1024.png
     PRODUCT_NAME "Pathogen")
+
+# App icon. ICON_BIG makes JUCE add an icon to the bundles (Info.plist, the Windows resource
+# file, the VST3 folder icon), but it would build that icon from one PNG and lose the
+# hand-drawn small sizes. So the icon it generates at configure time is replaced here, in
+# the same configure step, with the finished .icns / .ico from plugin/icons, unchanged.
+get_target_property(_pathogen_generated Pathogen JUCE_GENERATED_SOURCES_DIRECTORY)
+if(APPLE)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/icons/Pathogen.icns ${_pathogen_generated}/AppIcon.icns COPYONLY)
+elseif(WIN32)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/icons/Pathogen.ico ${_pathogen_generated}/icon.ico COPYONLY)
+endif()
 
 # The UI (plugin/ui) plus JUCE's frontend helper, compiled in and served by
 # PluginEditor::serve by file name, so every name must be unique.
