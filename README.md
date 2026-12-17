@@ -77,8 +77,9 @@ parameters, options or presets. To check the UI inside the plugin, run the stand
 
 ### Factory presets
 
-21 presets live in `core/src/Presets.cpp`, each listing only the parameters that differ from
-the defaults. On the Move they appear in the Schwung preset browser on the main page; in a DAW
+48 presets live in `core/src/Presets.cpp`, each listing only the parameters that differ from
+the defaults: basses, keys, plucks, leads, pads, drums (play them on any key; pitch follows it)
+and effects. New presets go at the end of the list, as Infect Strain stores a preset's position. On the Move they appear in the Schwung preset browser on the main page; in a DAW
 they are the plugin's programs. `pathogen-bench --presets tour.wav` plays every preset and prints
 its level, which is handy for keeping volumes balanced.
 

@@ -432,7 +432,7 @@
       captured.push({ label: "Capture this sound", pick: () => bridge.trigger("capture").then(() => { notice("Strain", "Captured"); }) });
       const mine = (r.names || []).map(nm => ({ label: nm, pick: () => bridge.presets.asStrain(nm) }));
       openGroups(anchor, [
-        { title: "Strain bank", cols: 3, items: bank },
+        { title: "Strain bank", cols: bank.length > 30 ? 4 : 3, items: bank },
         { title: "Your sound", items: captured },
         { title: "My presets", cols: mine.length > 12 ? 2 : 1, items: mine },
       ]);
@@ -527,7 +527,7 @@
   function openPresetMenu(anchor) {
     listUser().then(names => {
       const user = bridge.userPreset;
-      const groups = [{ title: "Factory", cols: 3, items: byKey.infect_target.options.map((o, i) => ({ label: pad2(i + 1) + "  " + o, on: !user && i === get("preset"), pick: () => loadFactory(i) })) }];
+      const groups = [{ title: "Factory", cols: nPresets > 30 ? 4 : 3, items: byKey.infect_target.options.map((o, i) => ({ label: pad2(i + 1) + "  " + o, on: !user && i === get("preset"), pick: () => loadFactory(i) })) }];
       if (!bridge.presets) { openGroups(anchor, groups); return; }
       groups.push({ title: "My presets", cols: names.length > 12 ? 3 : names.length > 6 ? 2 : 1, empty: "None yet: Save keeps this sound here.",
         items: names.map(nm => ({ label: nm, on: nm === user, pick: () => loadUser(nm) })) });

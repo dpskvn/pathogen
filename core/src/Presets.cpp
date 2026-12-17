@@ -166,6 +166,213 @@ PRESET(kPressurePad){
     {PanSpread, 127}, {Volume, 124},
 };
 
+// ---- Added in 0.7: basses ----
+
+PRESET(kReese){
+    {VoiceMode, kLegato}, {Glide, 15}, {Osc2Detune, 70}, {Unison, 2}, {UnisonDetune, 40}, {SubLevel, 50},
+    {Cutoff, 55}, {Resonance, 25}, {FilterEnvAmt, 10}, {Drive, 50}, {Lfo2Rate, 25},
+    {Mod1Src, kSrcLfo2}, {Mod1Dst, kDstCutoff}, {Mod1Amt, 10}, {AEnvSustain, 127}, {AEnvRelease, 35},
+    {Volume, 104},
+};
+
+PRESET(kFmBass){
+    {VoiceMode, kMono}, {Osc1Shape, 0}, {Osc2Shape, 0}, {OscBalance, 63}, {Osc2Fm, 35},
+    {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstFm}, {Mod1Amt, 45}, {FEnvDecay, 60}, {FEnvSustain, 0},
+    {FilterEnvAmt, 0}, {Cutoff, 100}, {Resonance, 0}, {SubLevel, 60}, {SubShape, 1},
+    {AEnvDecay, 80}, {AEnvSustain, 100}, {AEnvRelease, 25}, {Drive, 25}, {Volume, 110},
+};
+
+PRESET(kPulseBass){
+    {VoiceMode, kMono}, {Osc1Shape, 127}, {Osc1Pw, 40}, {Osc2Shape, 127}, {Osc2Semi, -12}, {OscBalance, -20},
+    {LfoPw, 30}, {LfoRate, 50}, {LfoSync, 0}, {FilterMode, kLP12}, {Cutoff, 45}, {Resonance, 45},
+    {FilterEnvAmt, 45}, {FEnvDecay, 62}, {FEnvSustain, 15}, {AEnvSustain, 110}, {AEnvRelease, 25},
+    {Volume, 108},
+};
+
+PRESET(kRubberBass){
+    {VoiceMode, kLegato}, {Glide, 30}, {Osc1Shape, 32}, {Osc2Semi, 12}, {OscBalance, -40},
+    {Cutoff, 50}, {Resonance, 60}, {FilterEnvAmt, 40}, {FEnvDecay, 66}, {FEnvSustain, 10},
+    {KeyTrack, 50}, {SubLevel, 70}, {SubShape, 1}, {Drive, 20}, {AEnvSustain, 115}, {AEnvRelease, 30},
+    {Volume, 112},
+};
+
+PRESET(kBeatWobble){
+    {VoiceMode, kMono}, {SubLevel, 90}, {Osc2Detune, 25}, {Cutoff, 40}, {Resonance, 80}, {Drive, 60},
+    {FilterEnvAmt, 0}, {LfoShape, kLfoSine}, {LfoSync, kLfoBeat}, {LfoDiv, 10}, {LfoCutoff, 50},
+    {AEnvSustain, 127}, {AEnvRelease, 30}, {Volume, 104},
+};
+
+// ---- keys ----
+
+PRESET(kElectricSpore){
+    {ChorusMix, 50},
+    {Osc1Shape, 0}, {Osc2Shape, 0}, {OscBalance, 63}, {Osc2Fm, 20},
+    {Mod1Src, kSrcAEnv}, {Mod1Dst, kDstFm}, {Mod1Amt, 35}, {Mod2Src, kSrcVelocity}, {Mod2Dst, kDstFm}, {Mod2Amt, 30},
+    {Mod3Src, kSrcLfo2}, {Mod3Dst, kDstPan}, {Mod3Amt, 30}, {Lfo2Rate, 60}, {Lfo2Shape, kLfoSine},
+    {Cutoff, 110}, {Resonance, 0}, {FilterEnvAmt, 0}, {KeyTrack, 0},
+    {AEnvDecay, 100}, {AEnvSustain, 30}, {AEnvRelease, 70}, {VelAmp, 100}, {Volume, 112},
+};
+
+PRESET(kClavFever){
+    {Osc1Shape, 127}, {Osc1Pw, 100}, {OscBalance, -64}, {FilterMode, kLP12}, {Cutoff, 70}, {Resonance, 30},
+    {FilterEnvAmt, 40}, {FEnvDecay, 62}, {FEnvSustain, 20}, {VelFilter, 40}, {KeyTrack, 50},
+    {AEnvDecay, 80}, {AEnvSustain, 40}, {AEnvRelease, 30}, {Drive, 30}, {VelAmp, 90}, {Volume, 112},
+};
+
+PRESET(kHostChords){
+    {ChorusMix, 45}, {DelayMix, 20}, {DelayTime, 4},
+    {Osc2Detune, 35}, {Cutoff, 58}, {Resonance, 35}, {FilterEnvAmt, 35}, {FEnvDecay, 80}, {FEnvSustain, 40},
+    {AEnvAttack, 5}, {AEnvDecay, 90}, {AEnvSustain, 100}, {AEnvRelease, 70}, {PanSpread, 90}, {Volume, 100},
+};
+
+// ---- plucks ----
+
+PRESET(kSyncPluck){
+    {DelayMix, 25}, {DelayTime, 2}, {DelayFeedback, 40},
+    {Osc2Sync, 1}, {OscBalance, 40}, {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstOsc2Pitch}, {Mod1Amt, 45},
+    {Cutoff, 70}, {Resonance, 20}, {FilterEnvAmt, 30}, {FEnvDecay, 62}, {FEnvSustain, 0},
+    {AEnvDecay, 82}, {AEnvSustain, 0}, {AEnvRelease, 55}, {PanSpread, 70}, {Volume, 116},
+};
+
+PRESET(kKalimba){
+    {DelayMix, 25}, {DelayTime, 5}, {DelayFeedback, 35},
+    {Osc1Shape, 0}, {Osc1Semi, 19}, {Osc2Shape, 0}, {OscBalance, 63},
+    {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstFm}, {Mod1Amt, 50}, {FEnvDecay, 50}, {FEnvSustain, 0},
+    {FilterEnvAmt, 0}, {Cutoff, 115}, {Resonance, 0}, {KeyTrack, 0},
+    {AEnvDecay, 92}, {AEnvSustain, 0}, {AEnvRelease, 80}, {VelAmp, 90}, {PanSpread, 60}, {Volume, 118},
+};
+
+PRESET(kNeonPluck){
+    {ChorusMix, 30}, {DelayMix, 40}, {DelayTime, 3}, {DelayFeedback, 55},
+    {Unison, 2}, {UnisonDetune, 30}, {Cutoff, 48}, {Resonance, 70}, {FilterEnvAmt, 55}, {FEnvDecay, 70},
+    {FEnvSustain, 0}, {AEnvDecay, 85}, {AEnvSustain, 0}, {AEnvRelease, 50}, {PanSpread, 100}, {Volume, 124},
+};
+
+// ---- leads ----
+
+PRESET(kFeverLead){
+    {ChorusMix, 25}, {DelayMix, 30}, {DelayTime, 3}, {DelayFeedback, 40},
+    {VoiceMode, kLegato}, {Glide, 22}, {Unison, 3}, {UnisonDetune, 45}, {Osc2Semi, 12}, {Osc2Detune, 25},
+    {Cutoff, 88}, {Resonance, 25}, {FilterEnvAmt, 20}, {LfoPitch, 18}, {LfoRate, 88}, {LfoSync, 0},
+    {Mod1Src, kSrcModWheel}, {Mod1Dst, kDstCutoff}, {Mod1Amt, 30}, {AEnvRelease, 50}, {PanSpread, 100},
+    {Volume, 114},
+};
+
+PRESET(kWhistle){
+    {DelayMix, 30}, {DelayTime, 4}, {DelayFeedback, 40},
+    {VoiceMode, kLegato}, {Glide, 35}, {Osc1Shape, 0}, {OscBalance, -64}, {NoiseLevel, 12},
+    {Cutoff, 100}, {Resonance, 0}, {FilterEnvAmt, 0}, {LfoPitch, 16}, {LfoRate, 90}, {LfoSync, 0},
+    {AEnvAttack, 50}, {AEnvSustain, 120}, {AEnvRelease, 60}, {Volume, 124},
+};
+
+PRESET(kToxicLead){
+    {DelayMix, 25}, {DelayTime, 2}, {DelayFeedback, 35},
+    {VoiceMode, kLegato}, {Glide, 12}, {Osc1Shape, 127}, {Osc2Semi, 7}, {Osc2Fm, 30}, {Drive, 90},
+    {FilterMode, kLP12}, {Cutoff, 80}, {Resonance, 45}, {FilterEnvAmt, 20},
+    {AEnvSustain, 115}, {AEnvRelease, 45}, {Volume, 108},
+};
+
+PRESET(kMutagenLead){
+    {VoiceMode, kMono}, {Glide, 10}, {Osc2Shape, 127}, {Osc2Semi, -12}, {Cutoff, 60}, {Resonance, 50},
+    {FilterEnvAmt, 15}, {LfoRate, 88}, {LfoSync, 0},
+    {Mod1Src, kSrcModWheel}, {Mod1Dst, kDstCutoff}, {Mod1Amt, 50},
+    {Mod2Src, kSrcLfo1}, {Mod2Dst, kDstPitch}, {Mod2Amt, 8},
+    {Mod3Src, kSrcAftertouch}, {Mod3Dst, kDstCutoff}, {Mod3Amt, 30},
+    {AEnvSustain, 120}, {AEnvRelease, 40}, {Volume, 112},
+};
+
+// ---- pads ----
+
+PRESET(kSlowBloom){
+    {ChorusMix, 60}, {DelayMix, 35}, {DelayTime, 5}, {DelayFeedback, 60},
+    {Osc2Shape, 110}, {Unison, 2}, {UnisonDetune, 35}, {Cutoff, 30}, {Resonance, 30}, {FilterEnvAmt, 50},
+    {FEnvAttack, 110}, {FEnvDecay, 110}, {FEnvSustain, 80}, {FEnvRelease, 110},
+    {AEnvAttack, 80}, {AEnvSustain, 120}, {AEnvRelease, 105}, {PanSpread, 127}, {Volume, 100},
+};
+
+PRESET(kGlassPad){
+    {ChorusMix, 70}, {DelayMix, 40}, {DelayTime, 6}, {DelayFeedback, 65}, {DelayTone, 50},
+    {Osc1Shape, 0}, {Osc2Shape, 32}, {Osc2Semi, 12}, {Osc2Fm, 15}, {Lfo2Rate, 30},
+    {Mod1Src, kSrcLfo2}, {Mod1Dst, kDstFm}, {Mod1Amt, 25}, {Cutoff, 105}, {Resonance, 10}, {FilterEnvAmt, 0},
+    {AEnvAttack, 90}, {AEnvSustain, 115}, {AEnvRelease, 105}, {PanSpread, 127}, {Volume, 104},
+};
+
+PRESET(kQuarantine){
+    {ChorusMix, 40}, {DelayMix, 30}, {DelayTime, 3}, {DelayFeedback, 45},
+    {Osc2Detune, 40}, {Cutoff, 70}, {Resonance, 30}, {FilterEnvAmt, 0},
+    {Lfo2Shape, kLfoSquare}, {Lfo2Sync, kLfoBeat}, {Lfo2Div, 12},
+    {Mod1Src, kSrcLfo2}, {Mod1Dst, kDstAmp}, {Mod1Amt, 60},
+    {AEnvAttack, 60}, {AEnvSustain, 120}, {AEnvRelease, 80}, {PanSpread, 110}, {Volume, 92},
+};
+
+PRESET(kSporeCloud){
+    {ChorusMix, 40}, {DelayMix, 45}, {DelayTime, 6}, {DelayFeedback, 60},
+    {Osc1Shape, 32}, {Osc2Shape, 32}, {NoiseLevel, 127}, {Drive, 30}, {FilterMode, kBP}, {Cutoff, 82}, {Resonance, 70},
+    {FilterEnvAmt, 0}, {Mod1Src, kSrcRandom}, {Mod1Dst, kDstCutoff}, {Mod1Amt, 25},
+    {Mod2Src, kSrcRandom}, {Mod2Dst, kDstPan}, {Mod2Amt, 60}, {LfoCutoff, 20}, {LfoRate, 30}, {LfoSync, 0},
+    {AEnvAttack, 95}, {AEnvSustain, 120}, {AEnvRelease, 110}, {Volume, 127},
+};
+
+PRESET(kIncubator){
+    {ChorusMix, 50},
+    {Osc2Shape, 127}, {Osc2Detune, 30}, {Unison, 2}, {UnisonDetune, 40},
+    {LfoPw, 40}, {LfoRate, 40}, {LfoSync, 0}, {Cutoff, 80}, {Resonance, 15}, {FilterEnvAmt, 10},
+    {AEnvAttack, 75}, {AEnvSustain, 115}, {AEnvRelease, 95}, {PanSpread, 127}, {Volume, 100},
+};
+
+// ---- drums: play them on any key; pitch follows the key ----
+
+PRESET(kViralKick){
+    {Osc1Shape, 0}, {Osc1Semi, -12}, {OscBalance, -64}, {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstPitch}, {Mod1Amt, 56},
+    {FEnvDecay, 48}, {FEnvSustain, 0}, {FilterEnvAmt, 0}, {Cutoff, 127}, {Resonance, 0}, {KeyTrack, 0},
+    {AEnvDecay, 78}, {AEnvSustain, 0}, {AEnvRelease, 60}, {Drive, 35}, {VelAmp, 90}, {Volume, 120},
+};
+
+PRESET(kSnareCell){
+    {Osc1Shape, 32}, {OscBalance, -64}, {NoiseLevel, 120}, {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstPitch},
+    {Mod1Amt, 30}, {FEnvDecay, 45}, {FEnvSustain, 0}, {FilterEnvAmt, 0}, {Cutoff, 106}, {Resonance, 0},
+    {KeyTrack, 0}, {Drive, 40}, {AEnvDecay, 74}, {AEnvSustain, 0}, {AEnvRelease, 55}, {VelAmp, 90},
+    {Volume, 127},
+};
+
+PRESET(kHatCulture){
+    {Osc1Shape, 127}, {Osc1Semi, 24}, {Osc2Shape, 127}, {Osc2Semi, 24}, {Osc2Detune, 110}, {Osc2Fm, 100},
+    {NoiseLevel, 60}, {Drive, 60}, {FilterMode, kHP}, {Cutoff, 104}, {Resonance, 20}, {FilterEnvAmt, 0},
+    {KeyTrack, 0}, {AEnvDecay, 64}, {AEnvSustain, 0}, {AEnvRelease, 45}, {VelAmp, 100}, {PanSpread, 0},
+    {Volume, 127},
+};
+
+PRESET(kTomPox){
+    {DelayMix, 15}, {DelayTime, 2}, {DelayFeedback, 25},
+    {Osc1Shape, 0}, {OscBalance, -64}, {NoiseLevel, 15}, {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstPitch},
+    {Mod1Amt, 40}, {FEnvDecay, 60}, {FEnvSustain, 0}, {FilterEnvAmt, 0}, {Cutoff, 110}, {Resonance, 0},
+    {AEnvDecay, 88}, {AEnvSustain, 0}, {AEnvRelease, 70}, {Drive, 20}, {VelAmp, 90}, {Volume, 120},
+};
+
+// ---- effects ----
+
+PRESET(kOutbreakRiser){
+    {DelayMix, 35}, {DelayTime, 3}, {DelayFeedback, 55},
+    {Unison, 3}, {UnisonDetune, 70}, {NoiseLevel, 60}, {Cutoff, 20}, {Resonance, 50}, {FilterEnvAmt, 63},
+    {FEnvAttack, 120}, {FEnvSustain, 127}, {FEnvRelease, 90},
+    {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstPitch}, {Mod1Amt, 45},
+    {AEnvAttack, 100}, {AEnvSustain, 127}, {AEnvRelease, 100}, {PanSpread, 127}, {Volume, 110},
+};
+
+PRESET(kSiren){
+    {DelayMix, 25}, {DelayTime, 4}, {DelayFeedback, 45},
+    {VoiceMode, kLegato}, {Osc1Shape, 127}, {Osc2Shape, 127}, {Osc2Detune, 30}, {LfoShape, kLfoTri},
+    {LfoSync, 0}, {LfoRate, 55}, {LfoPitch, 127}, {Cutoff, 90}, {Resonance, 20}, {FilterEnvAmt, 0},
+    {AEnvSustain, 120}, {AEnvRelease, 60}, {Volume, 96},
+};
+
+PRESET(kSampleHold){
+    {DelayMix, 35}, {DelayTime, 3}, {DelayFeedback, 50},
+    {LfoShape, kLfoSampleHold}, {LfoSync, kLfoBeat}, {LfoDiv, 12}, {LfoCutoff, 40},
+    {Cutoff, 60}, {Resonance, 95}, {FilterEnvAmt, 0}, {Drive, 30},
+    {AEnvSustain, 120}, {AEnvRelease, 50}, {PanSpread, 80}, {Volume, 92},
+};
+
 #undef PRESET
 
 } // namespace
@@ -175,6 +382,14 @@ const char* const kOptPresetNames[PATHOGEN_NUM_PRESETS] = {
     "Glass Bell",   "Hollow Pluck",  "Mutant Stab",    "Wobble Germ", "Wind Choir",    "Square Lead",
     "PWM Strings",  "Ring Fever",    "Drawbar Organ",  "Dark Drone",  "Swarm Lead",    "Contagion Arp",
     "Split Persona", "Vowel Morph",  "Pressure Pad",
+    // Added in 0.7: always append, never insert (Infect Strain stores the index).
+    "Reese Strain", "FM Bacillus",   "Pulse Bass",     "Rubber Bass", "Beat Wobble",
+    "Electric Spore", "Clav Fever",  "Host Chords",
+    "Sync Pluck",   "Kalimba Germ",  "Neon Pluck",
+    "Fever Lead",   "Whistle Virus", "Toxic Lead",     "Mutagen Lead",
+    "Slow Bloom",   "Glass Pad",     "Quarantine",     "Spore Cloud", "Incubator",
+    "Viral Kick",   "Snare Cell",    "Hat Culture",    "Tom Pox",
+    "Outbreak Riser", "Siren Germ",  "S&H Mutation",
 };
 
 #define ENTRY(i, var) {kOptPresetNames[i], var, COUNT(var)}
@@ -186,6 +401,15 @@ const Preset kPresets[] = {
     ENTRY(12, kPwmStrings),   ENTRY(13, kRingFever),   ENTRY(14, kOrgan),
     ENTRY(15, kDarkDrone),    ENTRY(16, kSwarm),       ENTRY(17, kContagionArp),
     ENTRY(18, kSplitPersonality), ENTRY(19, kVowelMorph), ENTRY(20, kPressurePad),
+    ENTRY(21, kReese),        ENTRY(22, kFmBass),      ENTRY(23, kPulseBass),
+    ENTRY(24, kRubberBass),   ENTRY(25, kBeatWobble),  ENTRY(26, kElectricSpore),
+    ENTRY(27, kClavFever),    ENTRY(28, kHostChords),  ENTRY(29, kSyncPluck),
+    ENTRY(30, kKalimba),      ENTRY(31, kNeonPluck),   ENTRY(32, kFeverLead),
+    ENTRY(33, kWhistle),      ENTRY(34, kToxicLead),   ENTRY(35, kMutagenLead),
+    ENTRY(36, kSlowBloom),    ENTRY(37, kGlassPad),    ENTRY(38, kQuarantine),
+    ENTRY(39, kSporeCloud),   ENTRY(40, kIncubator),   ENTRY(41, kViralKick),
+    ENTRY(42, kSnareCell),    ENTRY(43, kHatCulture),  ENTRY(44, kTomPox),
+    ENTRY(45, kOutbreakRiser), ENTRY(46, kSiren),      ENTRY(47, kSampleHold),
 };
 #undef ENTRY
 static_assert(sizeof(kPresets) / sizeof(kPresets[0]) == PATHOGEN_NUM_PRESETS, "update PATHOGEN_NUM_PRESETS");
