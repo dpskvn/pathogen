@@ -2,7 +2,7 @@
     "id": "pathogen",
     "name": "Pathogen",
     "abbrev": "PATHO",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "api_version": 2,
     "min_host_version": "0.11.5",
     "description": "Virtual analog synth: morphing oscillators, sync, FM, dual filters, unison, mod matrix, arp, effects, mutation",
