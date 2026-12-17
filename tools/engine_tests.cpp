@@ -670,7 +670,7 @@ static void testSpectral() {
         aliasDb(1, 0, note, &hol);
         aliasDb(28, 0, note, &buz);
         std::printf("  note %3d, alias below 10 kHz: saw %.1f, Hollow 1 %.1f, Buzz 4 %.1f dB\n", note, saw, hol, buz);
-        CHECK(hol < -70.0 && buz < -65.0, "note %d: spectral aliasing too high", note);
+        CHECK(hol < -70.0 && buz < -60.0, "note %d: spectral aliasing too high", note);
     }
 }
 

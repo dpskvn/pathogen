@@ -80,8 +80,8 @@ inline float naturalWrapStep(const OscShape& s) {
 // Shape (0..127) for one oscillator. With a spectral wave and shape below 64
 // this picks the wave's mip levels for the phase increment: level L keeps its
 // top harmonic below 0.6 fs (what folds back lands above 0.4 fs, out of
-// hearing), and the crossfade toward L+1 over the octave keeps the output
-// continuous across level changes. See design/spectral-waves.md.
+// hearing), and the crossfade toward L+1 at the top of the octave keeps the
+// output continuous across level changes. See design/spectral-waves.md.
 inline void setShape(OscShape& o, float shape, int wave, float inc, const SpectralBank* bank) {
     if (wave <= 0 || !bank || shape >= 64.f) {
         o.set(shape);
@@ -94,7 +94,10 @@ inline void setShape(OscShape& o, float shape, int wave, float inc, const Spectr
     const float x = std::log2((inc > 1e-7f ? inc : 1e-7f) * (2.f * SpectralBank::kTopHarmonic / 1.2f));
     int L = (int)std::ceil(x);
     L = L < 0 ? 0 : (L > kMaxLevel ? kMaxLevel : L);
-    const float w = L == kMaxLevel ? 0.f : clampf(x - (float)(L - 1), 0.f, 1.f);
+    // Crossfade toward L+1 over the top third of the octave only: below that one
+    // level is read, which is most pitches (and half the table cost).
+    constexpr float kFade = 1.f / 3.f;
+    const float w = L == kMaxLevel ? 0.f : clampf((x - (float)L + kFade) * (1.f / kFade), 0.f, 1.f);
     const int wi = wave - 1;
     o.tb = nullptr;
     if (w > 63.f / 64.f) {

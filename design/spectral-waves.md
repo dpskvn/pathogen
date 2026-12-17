@@ -1,7 +1,7 @@
 # Spectral waves (design sketch)
 
 Status: prototype on branch `spectral-waves` (engine, Move pages and help, web UI, tests,
-benchmark). Not yet: factory presets, README and manual, a Move hardware benchmark, listening.
+benchmark, measured on the Move). Not yet: factory presets, README and manual, listening.
 Where the prototype departed from the first sketch, this document now says what it does, and
 "Prototype results" at the end has the measurements.
 
@@ -94,7 +94,7 @@ included, so it works at any sample rate):
 ```
 x = log2(2 · 512 · inc / 1.2)    // level whose top harmonic sits at 0.6 fs
 L = clamp(ceil(x), 0, 9)
-w = clamp(x − (L − 1), 0, 1)     // 0 at the bottom of the octave, 1 at the top
+w = clamp((x − L + 1/3) · 3, 0, 1)  // 0 for most of the octave, 1 at its top
 out = (1 − w) · T_L(p) + w · T_{L+1}(p)
 ```
 
@@ -102,6 +102,10 @@ Both levels keep their top harmonics below 0.6 fs, so anything that folds back l
 0.4 fs (17.6 kHz at 44.1 kHz), and `w` makes the output continuous across octave boundaries:
 at `x → L`, `w → 1` gives `T_{L+1}`, which is what the next octave starts with.
 When `w` is within 1/64 of 0 or 1 the voice reads one level only (decided at control rate).
+The crossfade covers only the top third of each octave, so two thirds of all pitches read a
+single level. Fading over the whole octave (the first sketch) aliased 3.4 dB less on average
+(Buzz 4, notes 40–110, below 10 kHz: −67.6 vs −64.2 dB; worst −56.3 vs −54.2, against
+−45.2 for the classic saw) but cost 11 µs more per voice on the Move instead of 8.
 
 Per-sample FM (`osc2_fm`) changes `inc` inside the block; the level follows the unmodulated
 `inc`, the same compromise the polyBLEP path makes today.
@@ -168,16 +172,22 @@ Measured on the branch (engine-tests prints the aliasing lines on every run).
 
   | Note | Classic saw (polyBLEP) | Hollow 1 | Buzz 4 (brightest) |
   |---|---|---|---|
-  | 48 | −65.9 dB | −84.8 dB | −69.5 dB |
-  | 72 | −57.3 dB | −80.7 dB | −70.6 dB |
-  | 96 | −51.7 dB | −74.0 dB | −69.4 dB |
-  | 115 | −47.9 dB | −93.6 dB | −83.8 dB |
+  | 48 | −65.9 dB | −82.7 dB | −62.5 dB |
+  | 72 | −57.3 dB | −77.6 dB | −65.3 dB |
+  | 96 | −51.7 dB | −70.3 dB | −66.7 dB |
+  | 115 | −47.9 dB | −87.9 dB | −79.9 dB |
 
 - **Level**: every wave's RMS is within 0.5 dB of the saw unless the peak limit took over;
   through a filter at ~7 kHz, Buzz 3 and 4 still play 6–10 dB quieter than the rest.
-- **CPU, per voice** (`pathogen-bench`, worst case; `--classic` is the old worst case):
-  2.1 µs classic, 2.95 µs spectral on an Apple-silicon Mac (+40 %, ≈ 1 % of the block at
-  8 voices). The arm64 VM run was noise (VM, not an A72); `scripts/bench-move.sh` on the
-  device is still to do.
+- **CPU, per voice** (`pathogen-bench`, worst case: both oscillators on a wave at Shape
+  32/40 with sync and FM; `--classic` is the old worst case). Move (Cortex-A72), two runs at
+  8, 12 and 16 voices each:
+
+  | | Classic | Spectral, whole-octave fade | Spectral, top-third fade (now) |
+  |---|---|---|---|
+  | per voice | 22.0–23.6 µs | 32.6–35.2 µs (+50 %) | 30.4–32.0 µs (+38 %) |
+  | mean share of Schwung's slack, 12 voices | 11.6 % | 17.5 % | 15.5 % |
+
+  On an Apple-silicon Mac: 2.1 µs classic, 2.6 µs spectral.
 - **Realtime**: `move-harness` with the tripwire passes on aarch64 Linux (podman).
 - **Plugin**: AU and Standalone build; the UI self-test passes.
