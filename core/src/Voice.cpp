@@ -25,11 +25,31 @@ inline float triBl(float p, float dt) {
     return 4.f * std::fabs(p - 0.5f) - 1.f + 8.f * dt * (polyBlamp(t, dt) - polyBlamp(p, dt));
 }
 
+// 4-point Hermite interpolation; t points at sample i of a table with one guard
+// sample before index 0 and two after the end, so i - 1 .. i + 2 never wrap.
+inline float hermite(const float* t, float pos) {
+    const int i = (int)pos;
+    const float f = pos - (float)i;
+    const float xm = t[i - 1], x0 = t[i], x1 = t[i + 1], x2 = t[i + 2];
+    const float c1 = 0.5f * (x1 - xm);
+    const float c2 = xm - 2.5f * x0 + 2.f * x1 - 0.5f * x2;
+    const float c3 = 0.5f * (x2 - xm) + 1.5f * (x0 - x1);
+    return ((c3 * f + c2) * f + c1) * f + x0;
+}
+
+// Spectral wave: mip level ta, crossfaded with tb.
+inline float specRead(float p, const OscShape& s) {
+    float v = hermite(s.ta, p * s.na);
+    if (s.tb) v += s.w * (hermite(s.tb, p * s.nb) - v);
+    return v;
+}
+
 inline float oscBl(float p, float dt, const OscShape& s, float pw) {
     switch (s.seg) {
     case 0: return s.wA * sin01(p) + s.wB * triBl(p, dt);
     case 1: return s.wA * triBl(p, dt) + s.wB * sawBl(p, dt);
-    default: return s.wA * sawBl(p, dt) + s.wB * pulseBl(p, dt, pw);
+    case 2: return s.wA * sawBl(p, dt) + s.wB * pulseBl(p, dt, pw);
+    default: return s.wA * specRead(p, s) + s.wB * sawBl(p, dt);
     }
 }
 
@@ -41,7 +61,8 @@ inline float oscNaive(float p, const OscShape& s, float pw) {
     switch (s.seg) {
     case 0: return s.wA * sin01(p) + s.wB * tri;
     case 1: return s.wA * tri + s.wB * saw;
-    default: return s.wA * saw + s.wB * pulse;
+    case 2: return s.wA * saw + s.wB * pulse;
+    default: return s.wA * specRead(p, s) + s.wB * saw;
     }
 }
 
@@ -50,8 +71,43 @@ inline float oscNaive(float p, const OscShape& s, float pw) {
 inline float naturalWrapStep(const OscShape& s) {
     switch (s.seg) {
     case 0: return 0.f;
-    case 1: return s.wB * -2.f;
+    case 1:
+    case 3: return s.wB * -2.f; // the spectral wave is periodic: only the saw steps
     default: return s.wA * -2.f + s.wB * 2.f;
+    }
+}
+
+// Shape (0..127) for one oscillator. With a spectral wave and shape below 64
+// this picks the wave's mip levels for the phase increment: level L keeps its
+// top harmonic below 0.6 fs (what folds back lands above 0.4 fs, out of
+// hearing), and the crossfade toward L+1 over the octave keeps the output
+// continuous across level changes. See design/spectral-waves.md.
+inline void setShape(OscShape& o, float shape, int wave, float inc, const SpectralBank* bank) {
+    if (wave <= 0 || !bank || shape >= 64.f) {
+        o.set(shape);
+        return;
+    }
+    o.seg = 3;
+    o.wB = shape * (1.f / 64.f);
+    o.wA = 1.f - o.wB;
+    constexpr int kMaxLevel = SpectralBank::kLevels - 1;
+    const float x = std::log2((inc > 1e-7f ? inc : 1e-7f) * (2.f * SpectralBank::kTopHarmonic / 1.2f));
+    int L = (int)std::ceil(x);
+    L = L < 0 ? 0 : (L > kMaxLevel ? kMaxLevel : L);
+    const float w = L == kMaxLevel ? 0.f : clampf(x - (float)(L - 1), 0.f, 1.f);
+    const int wi = wave - 1;
+    o.tb = nullptr;
+    if (w > 63.f / 64.f) {
+        o.ta = bank->table(wi, L + 1);
+        o.na = (float)SpectralBank::levelSize(L + 1);
+        return;
+    }
+    o.ta = bank->table(wi, L);
+    o.na = (float)SpectralBank::levelSize(L);
+    if (w >= 1.f / 64.f) {
+        o.tb = bank->table(wi, L + 1);
+        o.nb = (float)SpectralBank::levelSize(L + 1);
+        o.w = w;
     }
 }
 
@@ -164,8 +220,8 @@ void Voice::control(const VoiceShared& s) {
     inc2_ = clampf(noteToHz(base + s.osc2Semi + m[kDstOsc2Pitch]) * s.invSr, 0.f, 0.45f);
 
     // ---- Oscillators and mixer ----
-    sh1_.set(clampf(s.shape1 + m[kDstShape1], 0.f, 127.f));
-    sh2_.set(clampf(s.shape2 + m[kDstShape2], 0.f, 127.f));
+    setShape(sh1_, clampf(s.shape1 + m[kDstShape1], 0.f, 127.f), s.wave1, inc1_, s.bank);
+    setShape(sh2_, clampf(s.shape2 + m[kDstShape2], 0.f, 127.f), s.wave2, inc2_, s.bank);
     const float pwMod = l1 * s.lfoPw + m[kDstPw];
     pw1_ = clampf(s.pw1 + pwMod, 0.02f, 0.98f);
     pw2_ = clampf(s.pw2 + pwMod, 0.02f, 0.98f);

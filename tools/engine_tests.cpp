@@ -6,12 +6,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 #include "pathogen/Engine.h"
 #include "pathogen/Mutate.h"
 #include "pathogen/Patch.h"
 #include "pathogen/Presets.h"
+#include "pathogen/Spectral.h"
 
 using namespace pathogen;
 
@@ -558,7 +560,122 @@ static void testDelay() {
     CHECK(env[(size_t)best] > 0.05f, "echo too quiet (%f)", env[(size_t)best]);
 }
 
+// In-place radix-2 FFT (tests only).
+static void fft(std::vector<double>& re, std::vector<double>& im) {
+    const size_t n = re.size();
+    for (size_t i = 1, j = 0; i < n; ++i) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+            std::swap(re[i], re[j]);
+            std::swap(im[i], im[j]);
+        }
+    }
+    for (size_t len = 2; len <= n; len <<= 1) {
+        const double a = -2.0 * 3.141592653589793 / (double)len;
+        for (size_t i = 0; i < n; i += len)
+            for (size_t k = 0; k < len / 2; ++k) {
+                const double wr = std::cos(a * k), wi = std::sin(a * k);
+                const size_t u = i + k, v = u + len / 2;
+                const double tr = re[v] * wr - im[v] * wi, ti = re[v] * wi + im[v] * wr;
+                re[v] = re[u] - tr;
+                im[v] = im[u] - ti;
+                re[u] += tr;
+                im[u] += ti;
+            }
+    }
+}
+
+// Alias energy of osc 1 alone (filter open, steady level) holding `note`:
+// power more than 6 bins away from every harmonic, relative to the total, in
+// dB. Blackman-Harris window (sidelobes below -92 dB); audibleOut: the same
+// counted below 10 kHz only.
+static double aliasDb(int wave, int shape, int note, double* audibleOut = nullptr) {
+    constexpr int kN = 16384;
+    constexpr float kSr = 44100.f;
+    Engine e;
+    e.prepare(kSr);
+    e.setParam(OscBalance, -64);
+    e.setParam(Cutoff, 127);
+    e.setParam(Resonance, 0);
+    e.setParam(FilterEnvAmt, 0);
+    e.setParam(KeyTrack, 0);
+    e.setParam(AEnvSustain, 127); // a steady level: control-rate gain ramps would add sidebands
+    e.setParam(Osc1Wave, wave);
+    e.setParam(Osc1Shape, shape);
+    e.noteOn(note, 127);
+    run(e, 8192); // past the attack
+    std::vector<double> re(kN), im(kN, 0.0);
+    for (int i = 0; i < kN; i += 128) {
+        e.process(L, R, 128);
+        for (int j = 0; j < 128; ++j) {
+            const double t = 2.0 * 3.141592653589793 * (i + j) / kN;
+            const double w = 0.35875 - 0.48829 * std::cos(t) + 0.14128 * std::cos(2 * t) - 0.01168 * std::cos(3 * t);
+            re[i + j] = L[j] * w;
+        }
+    }
+    fft(re, im);
+    const double f0 = 440.0 * std::pow(2.0, (note - 69) / 12.0) * kN / kSr; // in bins
+    const int k10 = (int)(10000.0 * kN / kSr);
+    double total = 0.0, alias = 0.0, audible = 0.0;
+    for (int k = 1; k < kN / 2; ++k) {
+        const double pw = re[k] * re[k] + im[k] * im[k];
+        total += pw;
+        if (std::fabs(k - std::round(k / f0) * f0) > 6.0) {
+            alias += pw;
+            if (k < k10) audible += pw;
+        }
+    }
+    if (audibleOut) *audibleOut = 10.0 * std::log10(audible / total + 1e-30);
+    return 10.0 * std::log10(alias / total + 1e-30);
+}
+
+static void testSpectral() {
+    std::printf("spectral waves\n");
+    const SpectralBank& b = SpectralBank::instance();
+
+    // The bank is part of every patch that uses it: a changed formula must fail here.
+    double sum = 0.0;
+    for (int w = 0; w < SpectralBank::kWaves; ++w)
+        for (int l = 0; l < SpectralBank::kLevels; ++l) {
+            const float* t = b.table(w, l);
+            const int n = SpectralBank::levelSize(l);
+            for (int i = 0; i < n; ++i) sum += (double)t[i] * (double)((i % 7) + 1) * (double)(w + 1);
+            CHECK(t[-1] == t[n - 1] && t[n] == t[0] && t[n + 1] == t[1], "wave %d level %d: guard samples", w, l);
+        }
+    // Tolerance covers libm differences between platforms, not a changed wave.
+    CHECK(std::fabs(sum - -789.3327) < 0.01, "bank checksum %.6f changed: a released wave must never change", sum);
+
+    // Level-matched to the saw, except where the peak limit (2.0) had to take
+    // over: pulse-train-like waves (Sparse, Buzz) are quieter by nature.
+    for (int w = 0; w < SpectralBank::kWaves; ++w) {
+        const float* t = b.table(w, 0);
+        const int n = SpectralBank::levelSize(0);
+        double ss = 0.0, peak = 0.0;
+        for (int i = 0; i < n; ++i) {
+            ss += (double)t[i] * t[i];
+            peak = std::fmax(peak, std::fabs(t[i]));
+        }
+        const double db = 20.0 * std::log10(std::sqrt(ss / n) * std::sqrt(3.0));
+        CHECK(peak <= 2.0001 && db <= 0.1 && (peak > 1.99 || db > -0.5), "wave %d: rms %.2f dB, peak %.3f", w + 1, db,
+              peak);
+    }
+
+    // Aliasing, below 10 kHz, against the classic (polyBLEP) saw: the hollow wave
+    // and the brightest wave in the bank, which shows the interpolation limits.
+    for (int note : {48, 72, 96, 115}) {
+        double saw, hol, buz;
+        aliasDb(0, 64, note, &saw);
+        aliasDb(1, 0, note, &hol);
+        aliasDb(28, 0, note, &buz);
+        std::printf("  note %3d, alias below 10 kHz: saw %.1f, Hollow 1 %.1f, Buzz 4 %.1f dB\n", note, saw, hol, buz);
+        CHECK(hol < -70.0 && buz < -65.0, "note %d: spectral aliasing too high", note);
+    }
+}
+
 int main() {
+    testSpectral();
     testArpTransport();
     testLfoBeat();
     testInfect();

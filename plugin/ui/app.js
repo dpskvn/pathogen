@@ -11,6 +11,7 @@
   const NS = "http://www.w3.org/2000/svg";
   function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   const get = k => bridge.get(k);
+  window.PathogenFmt.setContext(get);
   const widgets = {};            // key -> [() => void]
   const vizzes = [];             // {el, deps:Set, draw}
   const placed = new Set();
@@ -27,8 +28,8 @@
   const ROW = (...items) => ({ t: "row", items });
   const GROUP = (label, ...items) => ({ t: "group", label, items });
   const LAYOUT = [
-    { id: "osc1", title: "Oscillator 1", items: [VIZ("osc", "osc1"), ROW(K("osc1_shape", "shape"), K("osc1_pw", "md"), K("osc1_semi", "md"))] },
-    { id: "osc2", title: "Oscillator 2", items: [VIZ("osc", "osc2", TOG("osc2_sync")), ROW(K("osc2_shape", "shape"), K("osc2_pw", "md"), K("osc2_semi", "md"), K("osc2_detune", "md"), K("osc2_fm", "md"))] },
+    { id: "osc1", title: "Oscillator 1", items: [VIZ("osc", "osc1"), ROW(K("osc1_shape", "shape"), K("osc1_pw", "md"), K("osc1_semi", "md")), SEL("osc1_wave", { cap: "Spectral wave", long: true })] },
+    { id: "osc2", title: "Oscillator 2", items: [VIZ("osc", "osc2", TOG("osc2_sync")), ROW(K("osc2_shape", "shape"), K("osc2_pw", "md"), K("osc2_semi", "md"), K("osc2_detune", "md"), K("osc2_fm", "md")), SEL("osc2_wave", { cap: "Spectral wave", long: true })] },
     { id: "mixer", title: "Mixer", items: [SEG("sub_shape", { cap: "Sub wave" }), ROW(K("osc_balance", "lg"), K("sub_level", "md"), K("noise_level", "md"), K("drive", "md"))] },
     { id: "filter1", title: "Filter 1", items: [VIZ("filter", null, SEG("filter_mode", { overlay: true })), ROW(K("cutoff", "hero"), K("resonance", "hero"), K("filter_env", "hero"), K("key_track", "sm"), K("vel_filter", "sm"))] },
     { id: "filter2", title: "Filter 2", items: [ROW(SEG("filter_route", { cap: "Routing" }), VIZ("route")), ROW(K("cutoff2", "md"), K("resonance2", "md"), K("filter_bal", "md"), SEG("filter2_mode", { cap: "Mode", grid: true }))] },
@@ -219,10 +220,11 @@
     if (o.cap) w.append(h("div", "cap", o.cap));
     const b = h("button", "sel-b"); b.type = "button"; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-label", p.name);
     b.innerHTML = `<span class="sv"></span><span class="chev" aria-hidden="true">▾</span>`; w.append(b);
-    b.addEventListener("click", () => openMenu(b, p.long_options || p.options, get(key), i => setValue(key, i), p.options.length > 10 ? 2 : 1));
+    b.addEventListener("click", () => openMenu(b, p.long_options || p.options, get(key), i => setValue(key, i), p.options.length > 24 ? 3 : p.options.length > 10 ? 2 : 1));
     b.addEventListener("wheel", e => { e.preventDefault(); stepValue(key, e.deltaY < 0 ? 1 : -1); }, { passive: false });
     b.addEventListener("keydown", e => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); stepValue(key, e.key === "ArrowDown" ? 1 : -1); } });
-    reg(key, () => { const v = get(key); $(".sv", b).textContent = p.options[v]; w.classList.toggle("off", p.options[v] === "Off"); });
+    const shown = o.long && p.long_options ? p.long_options : p.options; // o.long: full names on the button too
+    reg(key, () => { const v = get(key); $(".sv", b).textContent = shown[v]; w.classList.toggle("off", p.options[v] === "Off"); });
     return w;
   }
 
@@ -333,7 +335,7 @@
     const w = h("div", "viz viz-" + item.kind); const inner = h("div", "viz-in"); w.append(inner);
     const deps = new Set(); let draw;
     const wrap = fn => { draw = () => { inner.innerHTML = fn((k) => { deps.add(k); return get(k); }); }; };
-    if (item.kind === "osc") { wrap(g => V.osc(g, item.arg)); deps.add(item.arg + "_shape"); deps.add(item.arg + "_pw"); }
+    if (item.kind === "osc") { wrap(g => V.osc(g, item.arg)); ["_shape", "_pw", "_wave"].forEach(s => deps.add(item.arg + s)); }
     else if (item.kind === "env") { wrap(g => V.env(g, item.arg)); ["attack", "decay", "sustain", "release"].forEach(s => deps.add(item.arg + "_" + s)); }
     else if (item.kind === "filter") { wrap(g => V.filter(g)); ["cutoff", "resonance", "filter_mode", "filter_env", "filter_route", "cutoff2", "resonance2", "filter2_mode", "filter_bal"].forEach(k => deps.add(k)); w.setAttribute("title", "Combined filter response (log frequency, 20 Hz–20 kHz)"); }
     else if (item.kind === "route") { wrap(g => V.route(g)); deps.add("filter_route"); }
@@ -577,6 +579,7 @@
   function queueViz() { if (vizQueued) return; vizQueued = true; requestAnimationFrame(() => { vizQueued = false; vizzes.forEach(z => { if (z.dirty) { z.dirty = false; z.draw(); } }); }); }
   function refresh(key) {
     (widgets[key] || []).forEach(f => f());
+    if (key === "osc1_wave" || key === "osc2_wave") (widgets[key.slice(0, 4) + "_shape"] || []).forEach(f => f()); // its label names the wave
     vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz();
     if (key === "filter_route" || key === "lfo_sync" || key === "lfo2_sync") applyDisabled();
     if (/^(mod\d_(src|dst|amt)|lfo_cutoff|lfo_pw)$/.test(key)) refreshAllKnobs();

@@ -42,8 +42,12 @@
     for (const x of nums) { h ^= (x + 7) & 255; h = Math.imul(h, 16777619) >>> 0; h ^= ((x + 7) >> 8) & 255; h = Math.imul(h, 16777619) >>> 0; }
     return h;
   }
-  const species = v => fnv(SPECIES_KEYS.map(k => Math.round(v[k] || 0)));
-  const fullHash = v => fnv(PARAMS.filter(p => v[p.key] !== undefined).map(p => Math.round(v[p.key] * 16)));
+  // Keys added after the colony shipped count only when set, so existing patches keep their colony.
+  const LATE_KEYS = ["osc1_wave", "osc2_wave"];
+  const late = v => LATE_KEYS.flatMap((k, i) => (v[k] ? [64 * (i + 1) + Math.round(v[k])] : []));
+  const species = v => fnv(SPECIES_KEYS.map(k => Math.round(v[k] || 0)).concat(late(v)));
+  const fullHash = v => fnv(PARAMS.filter(p => v[p.key] !== undefined && !(LATE_KEYS.includes(p.key) && !v[p.key]))
+    .map(p => Math.round(v[p.key] * 16)));
   const textHash = s => fnv(Array.from(String(s), ch => ch.charCodeAt(0)));
   function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 

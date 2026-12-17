@@ -18,17 +18,23 @@
   };
 
   const SHAPE = ["Sine", "Tri", "Saw", "Pulse"];
-  function shape(v) {
-    const seg = v <= 32 ? [0, 1, v / 32] : v <= 64 ? [1, 2, (v - 32) / 32] : [2, 3, (v - 64) / 63];
+  // With a spectral wave (osc*_wave > 0) the left half morphs from that wave to saw.
+  function shape(v, wave) {
+    let names = SHAPE, seg;
+    if (wave > 0 && v < 64) {
+      const P = window.PATHOGEN_PARAMS.parameters.find(p => p.key === "osc1_wave");
+      names = [P.long_options[wave], "Saw"]; seg = [0, 1, v / 64];
+    } else seg = v <= 32 ? [0, 1, v / 32] : v <= 64 ? [1, 2, (v - 32) / 32] : [2, 3, (v - 64) / 63];
     const t = seg[2];
-    if (t < 0.03) return SHAPE[seg[0]];
-    if (t > 0.97) return SHAPE[seg[1]];
-    return SHAPE[seg[0]] + "→" + SHAPE[seg[1]] + " " + Math.round(t * 100) + "%";
+    if (t < 0.03) return names[seg[0]];
+    if (t > 0.97) return names[seg[1]];
+    return names[seg[0]] + "→" + names[seg[1]] + " " + Math.round(t * 100) + "%";
   }
+  let ctx = () => 0; // reads another parameter (app.js sets it): the shape label depends on the wave
   const lr = (v, a, b) => (v === 0 ? "Even" : (v < 0 ? a : b) + " " + Math.round(Math.abs(v) / (v < 0 ? 64 : 63) * 100) + "%");
 
   const table = {
-    osc1_shape: shape, osc2_shape: shape,
+    osc1_shape: v => shape(v, ctx("osc1_wave")), osc2_shape: v => shape(v, ctx("osc2_wave")),
     osc1_pw: v => pct(50 + 48 * u(v), 1), osc2_pw: v => pct(50 + 48 * u(v), 1),
     osc1_semi: v => sgn(v) + " st", osc2_semi: v => sgn(v) + " st",
     osc2_detune: v => (100 * u(v) * u(v)).toFixed(1) + " ct",
@@ -58,6 +64,7 @@
 
   window.PathogenFmt = {
     F,
+    setContext(get) { ctx = get; },
     format(p, v) {
       if (p.type === "enum") {
         const o = p.long_options || p.options;

@@ -12,15 +12,22 @@
 #include "pathogen/DspUtil.h"
 #include "pathogen/Envelope.h"
 #include "pathogen/Params.h"
+#include "pathogen/Spectral.h"
 
 namespace pathogen {
 
 // Oscillator shape morph. 0 = sine, 32 = triangle, 64 = saw, 127 = pulse.
+// With a spectral wave selected, 0..64 morphs from that wave to saw instead.
 // At most two waveforms are ever computed for one oscillator.
 struct OscShape {
-    int seg = 2;     // 0: sine->tri, 1: tri->saw, 2: saw->pulse
+    int seg = 2;     // 0: sine->tri, 1: tri->saw, 2: saw->pulse, 3: spectral->saw
     float wA = 1.f;  // weight of the first waveform of the segment
     float wB = 0.f;  // weight of the second
+    // Segment 3: the wave's mip levels L (ta) and L+1 (tb, null when one level
+    // is enough), their sizes and the crossfade weight of tb. Set at control rate.
+    const float* ta = nullptr;
+    const float* tb = nullptr;
+    float na = 0.f, nb = 0.f, w = 0.f;
 
     void set(float shape) {
         if (shape < 32.f) {
@@ -78,6 +85,8 @@ struct VoiceShared {
     float tickSeconds = kCtl / 44100.f;
 
     float shape1 = 64.f, shape2 = 64.f; // 0..127
+    int wave1 = 0, wave2 = 0;           // 0 = classic, 1.. = spectral bank wave + 1
+    const SpectralBank* bank = nullptr; // set by Engine::prepare
     float pw1 = 0.5f, pw2 = 0.5f;       // pulse width 0.5..0.98
     float osc1Semi = 0.f, osc2Semi = 0.f; // osc2 includes detune
     float fm = 0.f;

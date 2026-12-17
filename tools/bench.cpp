@@ -3,6 +3,7 @@
 //
 //   pathogen-bench                     benchmark the worst-case patch, 8 voices
 //   pathogen-bench --voices 16         ... with 16 voices
+//   pathogen-bench --classic           ... with classic oscillators (the worst case before 0.9)
 //   pathogen-bench --wav demo.wav      render a short demo to listen to
 //
 // Builds natively (macOS) and for the Move (static aarch64 binary), so the
@@ -29,10 +30,16 @@ constexpr float kSr = 44100.f;
 constexpr double kBlockBudgetUs = 1e6 * kBlock / kSr; // 2902 us
 constexpr double kSchwungSlackUs = 2370.0;            // documented slack per block
 
-void heavyPatch(Engine& e) {
+void heavyPatch(Engine& e, bool classic) {
     e.resetToDefaults();
     e.setParam(Osc1Shape, 100);
     e.setParam(Osc2Shape, 90);
+    if (!classic) { // v0.9: spectral waves blended with the saw (two mip levels + saw per osc)
+        e.setParam(Osc1Wave, 6);
+        e.setParam(Osc2Wave, 26);
+        e.setParam(Osc1Shape, 32);
+        e.setParam(Osc2Shape, 40);
+    }
     e.setParam(Osc2Sync, 1);
     e.setParam(Osc2Fm, 60);
     e.setParam(Osc2Semi, 7);
@@ -65,11 +72,11 @@ void heavyPatch(Engine& e) {
     e.setParam(DelayFeedback, 80);
 }
 
-int runBench(int voices, double seconds) {
+int runBench(int voices, double seconds, bool classic) {
     Engine e;
     e.prepare(kSr);
     e.setPolyphony(voices);
-    heavyPatch(e);
+    heavyPatch(e, classic);
 
     float L[kBlock], R[kBlock];
     const int blocks = (int)(seconds * kSr / kBlock);
@@ -333,17 +340,19 @@ int main(int argc, char** argv) {
     int voices = 8;
     double seconds = 20.0;
     const char* wav = nullptr;
+    bool classic = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--voices") && i + 1 < argc) voices = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
+        else if (!std::strcmp(argv[i], "--classic")) classic = true; // the pre-0.9 worst case, for comparison
         else if (!std::strcmp(argv[i], "--presets") && i + 1 < argc) return runPresetTour(argv[++i]);
         else if (!std::strcmp(argv[i], "--fun") && i + 1 < argc) return runFunDemo(argv[++i]);
         else {
-            std::fprintf(stderr, "usage: %s [--voices N] [--seconds S] [--wav out.wav] [--presets out.wav]\n", argv[0]);
+            std::fprintf(stderr, "usage: %s [--voices N] [--seconds S] [--classic] [--wav out.wav] [--presets out.wav]\n", argv[0]);
             return 2;
         }
     }
     if (wav) return runDemo(wav);
-    return runBench(voices, seconds);
+    return runBench(voices, seconds, classic);
 }

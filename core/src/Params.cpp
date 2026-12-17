@@ -25,6 +25,10 @@ static const char* const kOptArpMode[]   = {"Off", "Up", "Down", "UpDn", "Rand",
 static const char* const kOptArpRate[]   = {"1/4", "1/8", "1/8T", "1/16", "16T", "1/32"};
 static const char* const kOptDelayTime[] = {"1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2"};
 static const char* const kOptStrainSrc[] = {"Bank", "Capt"};
+// Osc wave: Classic (sine/tri/saw/pulse morph), then the spectral bank (Spectral.h).
+static const char* const kOptSpecWave[]  = {"Clsc", "Hol1", "Hol2", "Hol3", "Hol4", "Vox1", "Vox2", "Vox3", "Vox4", "Org1", "Org2",
+                                            "Org3", "Org4", "Spr1", "Spr2", "Spr3", "Spr4", "Cmb1", "Cmb2", "Cmb3", "Cmb4", "Pk1",
+                                            "Pk2", "Pk3", "Pk4", "Buz1", "Buz2", "Buz3", "Buz4", "Spo1", "Spo2", "Spo3", "Spo4"};
 
 // Full option names, for UIs with room for them (plugin, browser).
 static const char* const kLongSubShape[]  = {"Square", "Triangle"};
@@ -45,6 +49,11 @@ static const char* const kLongLfoDiv[]    = {"8 bars", "4 bars", "2 bars", "1 ba
                                              "1/8 triplet", "1/16", "1/16 triplet", "1/32"};
 static const char* const kLongDelayTime[] = {"1/16", "1/8T", "1/8", "1/8 dotted", "1/4", "1/4 dotted", "1/2"};
 static const char* const kLongStrainSrc[] = {"Strain bank", "Captured sound"};
+static const char* const kLongSpecWave[]  = {"Classic", "Hollow 1", "Hollow 2", "Hollow 3", "Hollow 4", "Formant 1", "Formant 2",
+                                            "Formant 3", "Formant 4", "Organ 1", "Organ 2", "Organ 3", "Organ 4", "Sparse 1",
+                                            "Sparse 2", "Sparse 3", "Sparse 4", "Comb 1", "Comb 2", "Comb 3", "Comb 4", "Peak 1",
+                                            "Peak 2", "Peak 3", "Peak 4", "Buzz 1", "Buzz 2", "Buzz 3", "Buzz 4", "Spore 1", "Spore 2",
+                                            "Spore 3", "Spore 4"};
 
 const char* optionLongName(int id, int index) {
     if (id < 0 || id >= kNumParams) return "";
@@ -55,7 +64,7 @@ const char* optionLongName(int id, int index) {
         {kOptVoiceMode, kLongVoiceMode}, {kOptRoute, kLongRoute}, {kOptFilt2Mode, kLongFilt2Mode},
         {kOptModSrc, kLongModSrc}, {kOptModDst, kLongModDst}, {kOptArpMode, kLongArpMode},
         {kOptArpRate, kLongArpRate}, {kOptDelayTime, kLongDelayTime}, {kOptLfoDiv, kLongLfoDiv},
-        {kOptStrainSrc, kLongStrainSrc},
+        {kOptStrainSrc, kLongStrainSrc}, {kOptSpecWave, kLongSpecWave},
     };
     for (const auto& m : kMap)
         if (m.shortNames == p.options) return m.longNames[index];

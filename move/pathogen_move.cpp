@@ -70,8 +70,8 @@ struct Level {
 
 const Level kLevels[] = {
     {"root", "Pathogen", {Cutoff, Resonance, FilterEnvAmt, Drive, Osc1Shape, Osc2Shape, Osc2Detune, Osc2Fm}},
-    {"osc1", "Osc 1", {Osc1Shape, Osc1Pw, Osc1Semi, kNone, kNone, kNone, kNone, kNone}},
-    {"osc2", "Osc 2", {Osc2Shape, Osc2Pw, Osc2Semi, Osc2Detune, Osc2Fm, Osc2Sync, kNone, kNone}},
+    {"osc1", "Osc 1", {Osc1Shape, Osc1Pw, Osc1Semi, Osc1Wave, kNone, kNone, kNone, kNone}},
+    {"osc2", "Osc 2", {Osc2Shape, Osc2Pw, Osc2Semi, Osc2Detune, Osc2Fm, Osc2Sync, Osc2Wave, kNone}},
     {"mixer", "Mixer", {OscBalance, SubLevel, SubShape, NoiseLevel, Drive, kNone, kNone, kNone}},
     {"filter", "Filter", {Cutoff, Resonance, FilterMode, FilterEnvAmt, KeyTrack, VelFilter, kNone, kNone}},
     {"fenv", "Filter Env", {FEnvAttack, FEnvDecay, FEnvSustain, FEnvRelease, kNone, kNone, kNone, kNone}},

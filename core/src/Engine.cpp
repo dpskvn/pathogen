@@ -51,6 +51,7 @@ void Engine::prepare(float sampleRate) {
     shared_.sampleRate = sampleRate_;
     shared_.invSr = 1.f / sampleRate_;
     shared_.tickSeconds = kCtl / sampleRate_;
+    shared_.bank = &SpectralBank::instance(); // generated on the first prepare()
     dcCoeff_ = 1.f - 2.f * kPi * 8.f / sampleRate_; // ~8 Hz high-pass
     dcXL_ = dcYL_ = dcXR_ = dcYR_ = 0.f;
     for (int i = 0; i < kMaxVoices; ++i) voices_[i].prepare(0x1234567u * (uint32_t)(i + 1), kPanSides[i]);
@@ -186,6 +187,8 @@ void Engine::updateShared() {
 
     s.shape1 = v[Osc1Shape];
     s.shape2 = v[Osc2Shape];
+    s.wave1 = params_[Osc1Wave];
+    s.wave2 = params_[Osc2Wave];
     s.pw1 = 0.5f + 0.48f * uni(Osc1Pw);
     s.pw2 = 0.5f + 0.48f * uni(Osc2Pw);
     s.osc1Semi = (float)params_[Osc1Semi];

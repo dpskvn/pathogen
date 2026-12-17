@@ -6,21 +6,29 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   /* ---------- oscillator shape ---------- */
-  function wave(p, v, duty) {
+  // spec: a spectral wave's points over one cycle (engine phase), scaled to a peak
+  // of 1 so spiky waves fill the scope; null for the classic morph.
+  function wave(p, v, duty, spec) {
     const sine = Math.sin(2 * Math.PI * p);
     const tri = p < .25 ? 4 * p : p < .75 ? 2 - 4 * p : 4 * p - 4;
     const saw = 2 * ((p + .5) % 1) - 1;
     const pul = p < duty ? 1 : -1;
+    if (spec && v < 64) {                    // this saw is the engine's shifted by half a cycle
+      const n = spec.length, x = ((p + .5) % 1) * n, i = Math.floor(x);
+      return lerp(lerp(spec[i], spec[(i + 1) % n], x - i), saw, v / 64);
+    }
     if (v <= 32) return lerp(sine, tri, v / 32);
     if (v <= 64) return lerp(tri, saw, (v - 32) / 32);
     return lerp(saw, pul, (v - 64) / 63);
   }
   function osc(g, pre) {
-    const v = g(pre + "_shape"), duty = (50 + 48 * g(pre + "_pw") / 127) / 100;
+    const v = g(pre + "_shape"), duty = (50 + 48 * g(pre + "_pw") / 127) / 100, w = g(pre + "_wave");
+    let spec = w > 0 ? window.PATHOGEN_PARAMS.spectral_waves[w - 1] : null;
+    if (spec) { const pk = Math.max(...spec.map(Math.abs)) || 1; spec = spec.map(y => y / pk); }
     const W = 200, H = 44, N = 200, pts = [];
     for (let i = 0; i <= N; i++) {
       const ph = (i / N * 2) % 1;           // two cycles
-      const y = wave(i === N ? 0.9999 : ph, v, duty);
+      const y = wave(i === N ? 0.9999 : ph, v, duty, spec);
       pts.push((i / N * W).toFixed(1) + "," + (H / 2 - y * (H / 2 - 4)).toFixed(1));
     }
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">

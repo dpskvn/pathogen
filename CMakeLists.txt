@@ -24,7 +24,8 @@ add_library(pathogen_core STATIC
     core/src/Patch.cpp
     core/src/Presets.cpp
     core/src/Effects.cpp
-    core/src/Mutate.cpp)
+    core/src/Mutate.cpp
+    core/src/Spectral.cpp)
 target_include_directories(pathogen_core PUBLIC core/include)
 set_target_properties(pathogen_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(pathogen_core PRIVATE

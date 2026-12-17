@@ -23,6 +23,20 @@
             ]
         },
         {
+            "title": "Spectral waves",
+            "lines": [
+                "Spec picks a wave",
+                "Clsc: Shape as above",
+                "Others: Shape 0-64",
+                "morphs wave to saw,",
+                "64-127 saw to pulse",
+                "Hol hollow Vox vowel",
+                "Org organ Spr glassy",
+                "Cmb comb Pk peaked",
+                "Buz buzzy Spo random"
+            ]
+        },
+        {
             "title": "Main page",
             "lines": [
                 "Cutoff Reso Env Sat",

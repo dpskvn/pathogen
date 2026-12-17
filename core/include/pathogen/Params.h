@@ -29,10 +29,12 @@ enum class ParamKind : uint8_t {
     X(Osc1Shape,    "osc1_shape",   "Osc 1 Shape",     "Wave1",  0,   127, 64,  Continuous, nullptr,       nullptr) \
     X(Osc1Pw,       "osc1_pw",      "Osc 1 Pulse Wid", "PW",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(Osc1Semi,     "osc1_semi",    "Osc 1 Semitone",  "Semi",   -24, 24,  0,   Stepped,    nullptr,       "st")    \
+    X(Osc1Wave,     "osc1_wave",    "Osc 1 Wave",      "Spec",   0,   32,  0,   Choice,     kOptSpecWave,  nullptr) \
     /* ---- Oscillator 2 ---- */                                                                    \
     X(Osc2Shape,    "osc2_shape",   "Osc 2 Shape",     "Wave2",  0,   127, 64,  Continuous, nullptr,       nullptr) \
     X(Osc2Pw,       "osc2_pw",      "Osc 2 Pulse Wid", "PW",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(Osc2Semi,     "osc2_semi",    "Osc 2 Semitone",  "Semi",   -24, 24,  0,   Stepped,    nullptr,       "st")    \
+    X(Osc2Wave,     "osc2_wave",    "Osc 2 Wave",      "Spec",   0,   32,  0,   Choice,     kOptSpecWave,  nullptr) \
     X(Osc2Detune,   "osc2_detune",  "Osc 2 Detune",    "Detune", 0,   127, 20,  Continuous, nullptr,       nullptr) \
     X(Osc2Fm,       "osc2_fm",      "FM Amount",       "FM",     0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(Osc2Sync,     "osc2_sync",    "Osc 2 Sync",      "Sync",   0,   1,   0,   Choice,     kOptOffOn,     nullptr) \

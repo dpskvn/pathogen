@@ -100,6 +100,7 @@ def main(src, engine_json, out_dir):
         "parameters": spec,
         "mod_destinations": MOD_DESTINATIONS,
         "strains": engine["strains"],
+        "spectral_waves": engine["spectral"],  # 128 points per wave, one cycle (osc*_wave 1..)
     }
     dst_opts = next(p["options"] for p in spec if p["key"] == "mod1_dst")
     assert sorted(dst_opts) == sorted(MOD_DESTINATIONS), "mod destinations changed: update MOD_DESTINATIONS"

@@ -29,7 +29,7 @@ OUT=build/move
 DIST=dist/pathogen
 mkdir -p "$OUT" "$DIST"
 
-CORE_SRC="core/src/Params.cpp core/src/Voice.cpp core/src/Engine.cpp core/src/Patch.cpp core/src/Presets.cpp core/src/Effects.cpp core/src/Mutate.cpp"
+CORE_SRC="core/src/Params.cpp core/src/Voice.cpp core/src/Engine.cpp core/src/Patch.cpp core/src/Presets.cpp core/src/Effects.cpp core/src/Mutate.cpp core/src/Spectral.cpp"
 # Cortex-A72 tuning (Move's CPU class) but generic ARMv8-A code, so it runs on any aarch64 core.
 FLAGS="-std=c++17 -O3 -march=armv8-a -mtune=cortex-a72 -fno-math-errno -ffp-contract=fast \
        -fno-exceptions -fno-rtti -Icore/include -Wall -Wextra"
