@@ -138,7 +138,7 @@ To list Pathogen in Schwung Manager, open a pull request on charlesvestal/schwun
   "id": "pathogen",
   "name": "Pathogen",
   "description": "Virtual analog synth: morphing oscillators, sync, FM, dual filters, unison, mod matrix, arp, effects, mutation",
-  "author": "dpaskvan",
+  "author": "dpskvn",
   "component_type": "sound_generator",
   "github_repo": "dpskvn/pathogen",
   "default_branch": "main",

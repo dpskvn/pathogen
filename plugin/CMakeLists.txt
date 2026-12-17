@@ -7,7 +7,8 @@ FetchContent_Declare(JUCE
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(Pathogen
-    COMPANY_NAME "dpaskvan"
+    COMPANY_NAME "Dino Paskvan"
+    BUNDLE_ID eu.paskvan.Pathogen
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE

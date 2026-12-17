@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 export COPYFILE_DISABLE=1 # no AppleDouble (._*) files where avoidable
 ART="$1"
 VERSION="$(cat VERSION)"
-ID_PREFIX="com.dpaskvan.pathogen"
+ID_PREFIX="eu.paskvan.Pathogen"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/bundles" "$WORK/pkgs" "$WORK/res"
