@@ -20,7 +20,7 @@
     addEventListener("error", e => log("error: " + e.message + " (" + e.filename + ":" + e.lineno + ")"));
     addEventListener("unhandledrejection", e => log("error: " + e.reason));
   }
-  const scripts = ["parameters.js", "bridge.js", "fmt.js", "viz.js", "app.js"];
+  const scripts = ["parameters.js", "bridge.js", "fmt.js", "viz.js", "colony.js", "app.js"];
   if (new URLSearchParams(location.search).has("selftest")) scripts.push("selftest.js");
   for (const src of scripts)
     await new Promise((resolve, reject) => {

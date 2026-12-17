@@ -74,7 +74,7 @@ chmod +x "$DIST/dsp.so"
 rm -rf "$DIST/ui"
 mkdir -p "$DIST/ui/fonts"
 cp plugin/ui/tokens.css plugin/ui/style.css plugin/ui/parameters.js plugin/ui/bridge.js \
-   plugin/ui/fmt.js plugin/ui/viz.js plugin/ui/app.js "$DIST/ui/"
+   plugin/ui/fmt.js plugin/ui/viz.js plugin/ui/colony.js plugin/ui/app.js "$DIST/ui/"
 cp plugin/ui/fonts/*.woff plugin/ui/fonts/OFL-*.txt "$DIST/ui/fonts/"
 sed -e 's#href="\([a-z-]*\.css\)"#href="ui/\1"#' \
     -e 's#<script type="module">#<script src="/static/schwung-remote-api.js"></script>\n<script>window.PATHOGEN_UI_BASE = "ui/";</script>\n<script type="module">#' \

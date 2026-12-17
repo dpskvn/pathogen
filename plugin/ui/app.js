@@ -16,7 +16,7 @@
   const placed = new Set();
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let scale = 1, layoutMode = "plugin";
-  let cells = null, colCv = null, cx2 = null;
+  let colony = null, colonyQueued = false;   // the Infect dish (colony.js)
 
   /* ---------------------------------------------------------------- layout data */
   const K = (key, size) => ({ t: "knob", key, size });
@@ -414,7 +414,7 @@
     mb.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(); } });
     mb.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") release(); });
     mb.dataset.key = "mutate";
-    colony(cv);
+    colony = window.PathogenColony.create(cv);
     return s;
   }
   S.infection = infection();
@@ -580,7 +580,8 @@
     vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz();
     if (key === "filter_route" || key === "lfo_sync" || key === "lfo2_sync") applyDisabled();
     if (/^(mod\d_(src|dst|amt)|lfo_cutoff|lfo_pw)$/.test(key)) refreshAllKnobs();
-    if (key === "infect" || key === "infect_target" || key === "strain_source") { refreshAllKnobs(); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); }
+    if (key === "infect" || key === "infect_target" || key === "strain_source") { refreshAllKnobs(); stage.style.setProperty("--infect", infectAmt().toFixed(3)); }
+    queueColony();                                          // every parameter shapes the colony
     if (key === hoverKey) readout(key); else if (!hoverKey) readoutIdle();
   }
   function applyDisabled() {                                // Filter 2 controls do nothing when routing is Off; balance only matters for Par/Split
@@ -613,46 +614,23 @@
       if (key === "preset" || key === "infect_target") { /* fallthrough */ }
       if (performance.now() < mutUntil && key !== "mutate") { mutKeys.add(key); flash(key); }
     }
-    if (origin === "preset") { widgets[key] && widgets[key].forEach(f => f()); vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz(); return; }
+    if (origin === "preset") { widgets[key] && widgets[key].forEach(f => f()); vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz(); queueColony(); return; }
     refresh(key);
   });
   if (bridge.ready) bridge.ready.then(refreshAll);
   bridge.onChange((k, v, o) => { if (o === "ui" && k === "preset") setTimeout(refreshAll, 0); });
 
-  /* ---------------------------------------------------------------- colony (Infect visual) */
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  function colony(cv) {
-    colCv = cv; cx2 = cv.getContext("2d");
-    const r = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
-    cells = [];
-    for (let i = 0; i < 150; i++) {
-      const a = i * 2.39996, d = Math.sqrt((i + .5) / 150) * 0.86;
-      cells.push({ x: .5 + Math.cos(a) * d * .5 + (r() - .5) * .03, y: .5 + Math.sin(a) * d * .5 + (r() - .5) * .03, r: .018 + r() * .02, ph: r() * 6.28, jit: r() });
-    }
+  /* ---------------------------------------------------------------- colony (Infect visual, colony.js) */
+  // Your sound as a colony, the strain as threads entering it; redrawn on every change, and
+  // animated (breathing with the LFO) at about 11 frames a second while the page is visible.
+  function hostValues() { const v = {}; bridge.params.forEach(p => { v[p.key] = get(p.key); }); return v; }
+  function drawColony() {
+    if (!colony) return;
+    colony.update(hostValues(), strainValues(), infectAmt(), strainName(), layoutMode === "stacked" ? .7 : 1);
+    colony.draw(performance.now() / 1000, !reduceMotion);
   }
-  function drawColony(t) {
-    if (!cx2) return; const W = colCv.width, c = cx2;
-    const host = css("--host"), spore = css("--spore"), I = infectAmt(), seed = get("infect_target");
-    const ox = .5 + .5 * Math.cos(seed * 2.4), oy = .5 + .5 * Math.sin(seed * 2.4);        // where the strain enters the dish
-    let maxd = 0; cells.forEach(k => { k.d = Math.hypot(k.x - ox, k.y - oy); maxd = Math.max(maxd, k.d); });
-    c.clearRect(0, 0, W, W);
-    c.save(); c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 3, 0, 6.2832); c.clip();
-    const g = c.createRadialGradient(W * .4, W * .38, 10, W / 2, W / 2, W / 2); g.addColorStop(0, css("--dish-0")); g.addColorStop(1, css("--dish-1")); c.fillStyle = g; c.fillRect(0, 0, W, W);
-    const front = I * (maxd + .12);
-    cells.forEach(k => {
-      const sick = k.d + k.jit * .1 < front, wob = reduceMotion ? 0 : Math.sin((t || 0) / 700 + k.ph) * .004;
-      const x = (k.x + wob) * W, y = (k.y + wob) * W, rr = k.r * W * (sick ? 1.08 : 1);
-      c.beginPath(); c.arc(x, y, rr, 0, 6.2832);
-      c.fillStyle = sick ? spore + "cc" : host + "55"; c.fill();
-      c.lineWidth = 2; c.strokeStyle = sick ? spore : host; c.stroke();
-      c.beginPath(); c.arc(x, y, rr * (sick ? .22 : .35), 0, 6.2832); c.fillStyle = sick ? "#fff" : host; c.globalAlpha = .75; c.fill(); c.globalAlpha = 1;
-      if (sick) { c.beginPath(); c.moveTo(x - rr * .9, y - rr * .9); c.lineTo(x + rr * .9, y + rr * .9); c.moveTo(x + rr * .9, y - rr * .9); c.lineTo(x - rr * .9, y + rr * .9); c.lineWidth = 1.5; c.strokeStyle = "#1a0620"; c.stroke(); }   // infected cells are also marked by a cross, not colour alone
-    });
-    c.restore();
-    c.lineWidth = 5; c.strokeStyle = css("--line-hi"); c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 3, 0, 6.2832); c.stroke();
-    c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 14, 3.5, 4.5); c.stroke();
-  }
-  if (!reduceMotion) { const loop = t => { if (document.visibilityState === "visible" && (infectAmt() > 0 || !loop.s)) { loop.s = 1; drawColony(t); } setTimeout(() => requestAnimationFrame(loop), 90); }; requestAnimationFrame(loop); }
+  function queueColony() { if (colonyQueued) return; colonyQueued = true; requestAnimationFrame(() => { colonyQueued = false; drawColony(); }); }
+  if (!reduceMotion) { const loop = () => { if (document.visibilityState === "visible") drawColony(); setTimeout(() => requestAnimationFrame(loop), 90); }; requestAnimationFrame(loop); }
 
   /* ---------------------------------------------------------------- layout mode + scaling */
   function fit() {
