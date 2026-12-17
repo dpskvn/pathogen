@@ -1,8 +1,8 @@
 # Spectral waves (design sketch)
 
-Status: prototype on branch `spectral-waves` (engine, Move pages and help, web UI, tests,
-benchmark, measured on the Move). Not yet: factory presets, README and manual, listening.
-Where the prototype departed from the first sketch, this document now says what it does, and
+Status: shipped in 1.0 (engine, Move pages and help, web UI, eight factory presets, README and
+manual). From 1.0 on the bank is released: its waves never change, new ones are appended.
+Where the implementation departed from the first sketch, this document says what it does, and
 "Prototype results" at the end has the measurements.
 
 ## Goal
@@ -137,7 +137,7 @@ Per-sample FM (`osc2_fm`) changes `inc` inside the block; the level follows the 
 | `plugin/ui` | `SEL("osc1_wave")` on the osc panels; `fmt.js` shape label becomes `Vox2→Saw 40%` when a wave is set; `viz.js` draws the wave |
 | `tools/ui_data.cpp` | exports a 128-point preview of each wave into `parameters.json`, so the web UI draws the engine's real waves without a JS port of the generator |
 | `colony.js` | the wave keys count toward the colony only when set, so existing patches keep their colony |
-| `Presets.cpp` | 4 new factory presets appended (48 → 52) that show the bank off |
+| `Presets.cpp` | 8 new factory presets appended (48 → 56), one per family |
 | README, manual | oscillator section, wave table |
 
 ## Tests and benchmark
@@ -166,7 +166,7 @@ Per-sample FM (`osc2_fm`) changes `inc` inside the block; the level follows the 
 
 Measured on the branch (engine-tests prints the aliasing lines on every run).
 
-- **Classic is untouched**: all 48 factory presets and the demo render bit-identically to `main`.
+- **Classic is untouched**: all 48 earlier factory presets and the demo render bit-identically to 0.8.
 - **Aliasing below 10 kHz** (osc 1 alone, filter open, Blackman-Harris FFT, power more than
   6 bins from any harmonic, relative to the total):
 

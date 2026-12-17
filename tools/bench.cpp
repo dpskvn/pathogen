@@ -3,7 +3,7 @@
 //
 //   pathogen-bench                     benchmark the worst-case patch, 8 voices
 //   pathogen-bench --voices 16         ... with 16 voices
-//   pathogen-bench --classic           ... with classic oscillators (the worst case before 0.9)
+//   pathogen-bench --classic           ... with classic oscillators (the worst case before 1.0)
 //   pathogen-bench --wav demo.wav      render a short demo to listen to
 //
 // Builds natively (macOS) and for the Move (static aarch64 binary), so the
@@ -34,7 +34,7 @@ void heavyPatch(Engine& e, bool classic) {
     e.resetToDefaults();
     e.setParam(Osc1Shape, 100);
     e.setParam(Osc2Shape, 90);
-    if (!classic) { // v0.9: spectral waves blended with the saw (two mip levels + saw per osc)
+    if (!classic) { // v1.0: spectral waves blended with the saw (two mip levels + saw per osc)
         e.setParam(Osc1Wave, 6);
         e.setParam(Osc2Wave, 26);
         e.setParam(Osc1Shape, 32);
@@ -345,7 +345,7 @@ int main(int argc, char** argv) {
         if (!std::strcmp(argv[i], "--voices") && i + 1 < argc) voices = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
-        else if (!std::strcmp(argv[i], "--classic")) classic = true; // the pre-0.9 worst case, for comparison
+        else if (!std::strcmp(argv[i], "--classic")) classic = true; // the pre-1.0 worst case, for comparison
         else if (!std::strcmp(argv[i], "--presets") && i + 1 < argc) return runPresetTour(argv[++i]);
         else if (!std::strcmp(argv[i], "--fun") && i + 1 < argc) return runFunDemo(argv[++i]);
         else {

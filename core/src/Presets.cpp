@@ -373,7 +373,7 @@ PRESET(kSampleHold){
     {AEnvSustain, 120}, {AEnvRelease, 50}, {PanSpread, 80}, {Volume, 92},
 };
 
-// ---- spectral waves (0.9): one per family, each moving Shape a different way ----
+// ---- spectral waves (1.0): one per family, each moving Shape a different way ----
 
 PRESET(kFormantChoir){ // Formant: LFO 2 breathes between vowel and saw
     {ChorusMix, 60}, {DelayMix, 30}, {DelayTime, 6}, {DelayFeedback, 60}, {DelayTone, 55},
@@ -464,7 +464,7 @@ const char* const kOptPresetNames[PATHOGEN_NUM_PRESETS] = {
     "Slow Bloom",   "Glass Pad",     "Quarantine",     "Spore Cloud", "Incubator",
     "Viral Kick",   "Snare Cell",    "Hat Culture",    "Tom Pox",
     "Outbreak Riser", "Siren Germ",  "S&H Mutation",
-    // Added in 0.9 (spectral waves)
+    // Added in 1.0 (spectral waves)
     "Formant Choir", "Tonewheel Fever", "Crystal Colony", "Comb Crawler",
     "Harmonic Tide", "Hive Lead",     "Spore Drift",    "Hollow Reed",
 };
