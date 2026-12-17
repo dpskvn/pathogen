@@ -336,6 +336,39 @@ int main(int argc, char** argv) {
     api->get_param(inst, "state", buf2, sizeof buf2);
     CHECK(strcmp(buf, buf2) != 0, "mutate Go! did not change the patch");
 
+    // Capture trigger: the current sound becomes the strain and Strain Source
+    // turns to Captured; it survives a factory preset load and a state that
+    // carries no strain, and a state with one replaces it.
+    api->set_param(inst, "preset_name", "Glass Bell");
+    api->set_param(inst, "capture", "-");
+    api->get_param(inst, "state", buf, sizeof buf);
+    CHECK(!strstr(buf, "\"strain\":1"), "capture \"-\" captured a strain");
+    api->set_param(inst, "capture", "Go!");
+    api->get_param(inst, "strain_source", buf, sizeof buf);
+    CHECK(strcmp(buf, "1") == 0, "capture did not select the captured strain (source %s)", buf);
+    api->set_param(inst, "preset_name", "Sub Bass");
+    api->get_param(inst, "strain_source", buf, sizeof buf);
+    CHECK(strcmp(buf, "1") == 0, "a preset load reset the strain source to %s", buf);
+    api->get_param(inst, "state", buf, sizeof buf);
+    CHECK(strstr(buf, "\"strain\":1") && strstr(buf, "\"s.cutoff\":"), "state lacks the captured strain");
+    CHECK(python_json_ok(buf), "state with a strain is not a JSON object");
+    api->set_param(inst2, "state", buf);
+    api->get_param(inst2, "state", buf2, sizeof buf2);
+    CHECK(strcmp(buf, buf2) == 0, "state with a strain does not round trip");
+    api->set_param(inst2, "state", "{\"_v\":1,\"cutoff\":20}");
+    api->get_param(inst2, "state", buf2, sizeof buf2);
+    {
+        // Compare the strain's keys only; the module appends "preset" after them.
+        const char* a = strstr(buf, "\"strain\":1");
+        const char* b = strstr(buf2, "\"strain\":1");
+        const char* ae = a ? strstr(a, ",\"preset\":") : nullptr;
+        const char* be = b ? strstr(b, ",\"preset\":") : nullptr;
+        CHECK(ae && be && ae - a == be - b && strncmp(a, b, (size_t)(ae - a)) == 0,
+              "a state without a strain changed the captured one");
+    }
+    api->get_param(inst2, "strain_source", buf2, sizeof buf2);
+    CHECK(strcmp(buf2, "1") == 0, "a state without a strain changed the strain source to %s", buf2);
+
     // Realtime sweep: every parameter turned to its extremes while a chord plays
     // through the arp, with the host transport running, then every preset and Mutate.
     {
@@ -372,6 +405,9 @@ int main(int argc, char** argv) {
             char idx[16];
             snprintf(idx, sizeof idx, "%d", p);
             api->set_param(inst, "preset", idx);
+            api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
+            api->set_param(inst, "capture", "Go!");
+            api->set_param(inst, "infect", "100");
             api->render_block(inst, blk, MOVE_FRAMES_PER_BLOCK);
         }
         for (int i = 0; i < 20; ++i) {

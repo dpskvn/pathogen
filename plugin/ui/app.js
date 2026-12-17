@@ -45,9 +45,22 @@
   /* ---------------------------------------------------------------- helpers: values */
   // Infect blends only parameters flagged `morphs` (generated from the engine).
   function infectAmt() { return get("infect") / 127; }
+  // Strain Source "Captured" plays the captured sound; without one the engine falls back to
+  // the bank. The Move does not report its captured sound, so it shows no rings for it.
+  function capturedActive() { return get("strain_source") === 1 && (!!bridge.captured || bridge.kind === "schwung"); }
+  function strainValues() {
+    if (capturedActive()) return bridge.captured ? bridge.captured.values : null;
+    return bridge.getStrain ? bridge.getStrain(get("infect_target")) : null;
+  }
+  function strainName() {
+    if (capturedActive()) return bridge.captured && bridge.captured.name ? bridge.captured.name : "captured sound";
+    return byKey.infect_target.options[get("infect_target")];
+  }
+  const pad2 = n => String(n).padStart(2, "0");
+  const capturedLabel = () => (bridge.captured && bridge.captured.name ? "Capt  " + bridge.captured.name : "Captured sound");
   function heard(key) {                                      // value actually sounding, or null
     const I = infectAmt(); if (I <= 0 || !byKey[key] || !byKey[key].morphs) return null;
-    const s = bridge.getStrain && bridge.getStrain(get("infect_target")); if (!s || s[key] === undefined) return null;
+    const s = strainValues(); if (!s || s[key] === undefined) return null;
     const v = get(key), p = byKey[key];
     return isEnum(p) ? (I >= .5 ? s[key] : v) : v + (s[key] - v) * I;
   }
@@ -87,10 +100,10 @@
   function readoutIdle(now) {
     hoverKey = null; clearTimeout(idleTimer);
     const run = () => {
-      const p = byKey.infect_target;
-      $("#ro-sec").textContent = "Strain " + String(get("preset") + 1).padStart(2, "0") + " of " + (byKey.preset.max + 1);
-      $("#ro-val").textContent = p.options[get("preset")];
-      $("#ro-heard").textContent = get("infect") ? "Infected " + Math.round(infectAmt() * 100) + " % by " + p.options[get("infect_target")] : "";
+      const p = byKey.infect_target, user = bridge.userPreset;
+      $("#ro-sec").textContent = user ? "My preset" : "Strain " + pad2(get("preset") + 1) + " of " + (byKey.preset.max + 1);
+      $("#ro-val").textContent = user || p.options[get("preset")];
+      $("#ro-heard").textContent = get("infect") ? "Infected " + Math.round(infectAmt() * 100) + " % by " + strainName() : "";
       $("#readout").classList.add("idle");
     };
     if (now) run(); else idleTimer = setTimeout(run, 700);
@@ -225,13 +238,7 @@
       b.textContent = (label ? String(i + 1).padStart(2, "0") + "  " : "") + t;
       b.addEventListener("click", () => { pick(i); closeMenu(); }); m.append(b);
     });
-    const st = $("#stage"), ar = anchor.getBoundingClientRect(), sr = st.getBoundingClientRect();
-    st.append(m);
-    let x = (ar.left - sr.left) / scale, y = (ar.bottom - sr.top) / scale + 2;
-    const mw = m.offsetWidth, mh = m.offsetHeight, SW = layoutMode === "plugin" ? 1200 : st.clientWidth, SH = layoutMode === "plugin" ? 720 : st.scrollHeight;
-    if (x + mw > SW - 6) x = SW - 6 - mw;
-    if (y + mh > SH - 6) y = (ar.top - sr.top) / scale - mh - 2;
-    m.style.left = Math.max(4, x) + "px"; m.style.top = Math.max(4, y) + "px";
+    placeMenu(m, anchor);
     (m.querySelector(".on") || m.firstChild).focus({ preventScroll: true });
     m.addEventListener("keydown", e => {
       const all = [...m.querySelectorAll(".menu-i")], i = all.indexOf(document.activeElement), rows = Math.ceil(items.length / (cols || 1));
@@ -244,6 +251,82 @@
     menuEl = m;
   }
   document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target) && !menuEl._anchor.contains(e.target)) closeMenu(); }, true);
+  function placeMenu(m, anchor) {
+    const st = $("#stage"), ar = anchor.getBoundingClientRect(), sr = st.getBoundingClientRect();
+    st.append(m);
+    let x = (ar.left - sr.left) / scale, y = (ar.bottom - sr.top) / scale + 2;
+    const mw = m.offsetWidth, mh = m.offsetHeight, SW = layoutMode === "plugin" ? 1200 : st.clientWidth, SH = layoutMode === "plugin" ? 720 : st.scrollHeight;
+    if (x + mw > SW - 6) x = SW - 6 - mw;
+    if (y + mh > SH - 6) y = (ar.top - sr.top) / scale - mh - 2;
+    m.style.left = Math.max(4, x) + "px"; m.style.top = Math.max(4, y) + "px";
+    menuEl = m;
+  }
+  // A menu in groups: [{title, cols, items: [{label, on, pick}], empty}], then a row of actions
+  // [{label, pick, disabled}]. Up/Down walk every entry; Left/Right jump a column in a group.
+  function openGroups(anchor, groups, actions) {
+    closeMenu();
+    const m = h("div", "menu menu-g"); m.setAttribute("role", "listbox"); m._anchor = anchor;
+    groups.forEach(g => {
+      if (!g.items.length && !g.empty) return;
+      if (g.title) m.append(h("div", "menu-h", g.title));
+      if (!g.items.length) { m.append(h("div", "menu-empty", g.empty)); return; }
+      const cols = g.cols || 1, rows = Math.ceil(g.items.length / cols), grid = h("div", "menu-grid");
+      grid.style.gridTemplateColumns = `repeat(${cols}, auto)`; grid.style.gridTemplateRows = `repeat(${rows}, auto)`;
+      g.items.forEach(it => {
+        const b = h("button", "menu-i" + (it.on ? " on" : "")); b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", !!it.on);
+        b.textContent = it.label; b._rows = rows;
+        b.addEventListener("click", () => { closeMenu(); it.pick(); }); grid.append(b);
+      });
+      m.append(grid);
+    });
+    if (actions && actions.length) {
+      const row = h("div", "menu-acts");
+      actions.forEach(a => { const b = h("button", "menu-a"); b.type = "button"; b.textContent = a.label; b.disabled = !!a.disabled; b.addEventListener("click", () => { closeMenu(); a.pick(); }); row.append(b); });
+      m.append(row);
+    }
+    placeMenu(m, anchor);
+    (m.querySelector(".menu-i.on") || m.querySelector("button:not(:disabled)")).focus({ preventScroll: true });
+    m.addEventListener("keydown", e => {
+      const all = [...m.querySelectorAll("button:not(:disabled)")], i = all.indexOf(document.activeElement), cur = all[i];
+      const sib = cur && cur.classList.contains("menu-i") ? [...cur.parentNode.children] : null, j = sib ? sib.indexOf(cur) : -1;
+      if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); all[Math.min(all.length - 1, i + 1)].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); all[Math.max(0, i - 1)].focus(); }
+      else if (e.key === "ArrowRight" && sib) { e.preventDefault(); (sib[j + cur._rows] || cur).focus(); }
+      else if (e.key === "ArrowLeft" && sib) { e.preventDefault(); (sib[j - cur._rows] || cur).focus(); }
+    });
+  }
+  // A small dialog anchored like a menu: a message, an optional name field and two buttons.
+  // ok(value, dialog) returns a Promise; resolving true closes it.
+  function openDialog(anchor, { title, value, okLabel, ok }) {
+    closeMenu();
+    const m = h("div", "menu dlg"); m.setAttribute("role", "dialog"); m.setAttribute("aria-label", title); m._anchor = anchor;
+    m.append(h("div", "menu-h", ""));
+    $(".menu-h", m).textContent = title;
+    let input = null;
+    if (value !== undefined) { input = h("input", "dlg-in"); input.type = "text"; input.maxLength = 64; input.spellcheck = false; input.value = value; input.setAttribute("aria-label", title); m.append(input); }
+    const msg = h("div", "dlg-msg"); msg.setAttribute("role", "status"); m.append(msg);
+    const row = h("div", "menu-acts"), cancel = h("button", "menu-a", "Cancel"), go = h("button", "menu-a pri");
+    cancel.type = go.type = "button"; go.textContent = okLabel; row.append(cancel, go); m.append(row);
+    const dlg = { msg: t => { msg.textContent = t; }, label: t => { go.textContent = t; } };
+    const submit = () => ok(input ? input.value : null, dlg).then(done => { if (done) closeMenu(); });
+    cancel.onclick = closeMenu; go.onclick = submit;
+    m.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+      else if (e.key === "Enter" && e.target === input) { e.preventDefault(); submit(); }
+    });
+    if (input) input.addEventListener("input", () => { dlg.msg(""); dlg.label(okLabel); m._replace = false; });
+    placeMenu(m, anchor);
+    (input || go).focus({ preventScroll: true });
+    if (input) input.select();
+    return m;
+  }
+  // A short message in the header display, then back to the preset name.
+  function notice(sec, val) {
+    hoverKey = null; clearTimeout(idleTimer);
+    $("#ro-sec").textContent = sec; $("#ro-val").textContent = val; $("#ro-heard").textContent = "";
+    $("#readout").classList.remove("idle"); idleTimer = setTimeout(() => readoutIdle(true), 1800);
+  }
 
   /* ---------------------------------------------------------------- viz */
   function makeViz(item) {
@@ -294,12 +377,20 @@
     const prev = h("button", "step", "◀"), next = h("button", "step", "▶");
     prev.type = next.type = "button"; prev.setAttribute("aria-label", "Previous strain"); next.setAttribute("aria-label", "Next strain");
     const n = byKey.infect_target.options.length;
-    prev.onclick = () => setValue("infect_target", (get("infect_target") + n - 1) % n);
-    next.onclick = () => setValue("infect_target", (get("infect_target") + 1) % n);
+    // The arrows step through the bank (leaving a captured strain for the bank).
+    const stepStrain = d => { const t = (get("infect_target") + n + d) % n; if (get("strain_source")) setValue("strain_source", 0); setValue("infect_target", t); };
+    prev.onclick = () => stepStrain(-1);
+    next.onclick = () => stepStrain(1);
     const sel = h("div", "ctl sel wide strain"); sel.dataset.key = "infect_target";
     const sb = h("button", "sel-b"); sb.type = "button"; sb.setAttribute("aria-label", "Infect strain"); sb.innerHTML = `<span class="sv"></span><span class="chev" aria-hidden="true">▾</span>`; sel.append(sb);
-    sb.onclick = () => openMenu(sb, byKey.infect_target.options, get("infect_target"), i => setValue("infect_target", i), 3, true);
-    reg("infect_target", () => { $(".sv", sb).textContent = String(get("infect_target") + 1).padStart(2, "0") + "  " + byKey.infect_target.options[get("infect_target")]; });
+    sb.onclick = () => openStrainMenu(sb);
+    const showStrain = () => {
+      const capt = capturedActive();
+      $(".sv", sb).textContent = capt ? capturedLabel() : pad2(get("infect_target") + 1) + "  " + byKey.infect_target.options[get("infect_target")];
+      sel.classList.toggle("captured", capt);
+    };
+    reg("infect_target", showStrain); reg("strain_source", showStrain);
+    placed.add("capture");                                    // in the strain menu
     top.append(prev, sel, next);
     const mid = h("div", "inf-mid");
     const dish = h("div", "dish"); const cv = h("canvas"); cv.width = 360; cv.height = 360; cv.setAttribute("aria-hidden", "true"); dish.append(cv);
@@ -327,6 +418,26 @@
     return s;
   }
   S.infection = infection();
+
+  /* Strain menu: the bank, the captured sound, and (plugin) your own presets */
+  function openStrainMenu(anchor) {
+    const list = bridge.presets ? bridge.presets.list() : Promise.resolve({ names: [] });
+    list.then(r => {
+      const capt = capturedActive(), opts = byKey.infect_target.options;
+      const bank = opts.map((o, i) => ({ label: pad2(i + 1) + "  " + o, on: !capt && i === get("infect_target"),
+        pick: () => { if (get("strain_source")) setValue("strain_source", 0); setValue("infect_target", i); } }));
+      const captured = [];
+      if (bridge.captured || bridge.kind === "schwung")
+        captured.push({ label: capturedLabel(), on: capt, pick: () => setValue("strain_source", 1) });
+      captured.push({ label: "Capture this sound", pick: () => bridge.trigger("capture").then(() => { notice("Strain", "Captured"); }) });
+      const mine = (r.names || []).map(nm => ({ label: nm, pick: () => bridge.presets.asStrain(nm) }));
+      openGroups(anchor, [
+        { title: "Strain bank", cols: 3, items: bank },
+        { title: "Your sound", items: captured },
+        { title: "My presets", cols: mine.length > 12 ? 2 : 1, items: mine },
+      ]);
+    });
+  }
 
   /* Header */
   function header() {
@@ -375,11 +486,72 @@
     }
     requestAnimationFrame(draw);
   })();
+  /* Preset browser: the factory bank, then your own presets (plugin and mock) */
   const nPresets = byKey.preset.max + 1;
-  $("#p-prev", hd).onclick = () => setValue("preset", (get("preset") + nPresets - 1) % nPresets);
-  $("#p-next", hd).onclick = () => setValue("preset", (get("preset") + 1) % nPresets);
-  $("#p-name", hd).onclick = e => openMenu(e.currentTarget, byKey.infect_target.options, get("preset"), i => setValue("preset", i), 3, true);
-  reg("preset", () => { $(".pn", hd).textContent = String(get("preset") + 1).padStart(2, "0") + "  " + byKey.infect_target.options[get("preset")]; });
+  let userNames = [];
+  const listUser = () => (bridge.presets ? bridge.presets.list().then(r => { userNames = r.names || []; return userNames; }) : Promise.resolve([]));
+  function loadFactory(i) {                                  // also reloads the current one after edits
+    if (i === get("preset") && !bridge.userPreset) return;
+    bridge.set("preset", i); bridge.values.preset = i; refresh("preset");
+  }
+  function loadUser(name) { return bridge.presets.load(name).then(ok => { if (!ok) { notice("Could not load", name); listUser(); } }); }
+  function stepPreset(d) {
+    listUser().then(names => {
+      const total = nPresets + names.length, ui = names.indexOf(bridge.userPreset);
+      const at = bridge.userPreset && ui >= 0 ? nPresets + ui : get("preset"), to = (at + total + d) % total;
+      if (to < nPresets) loadFactory(to); else loadUser(names[to - nPresets]);
+    });
+  }
+  function saveAs(anchor) {
+    let replace = false;
+    openDialog(anchor, { title: "Save preset as", value: bridge.userPreset || "", okLabel: "Save", ok: (name, dlg) => {
+      return bridge.presets.save(name, replace).then(r => {
+        if (r && r.exists) { replace = true; dlg.msg("“" + r.name + "” exists. Replace it?"); dlg.label("Replace"); return false; }
+        if (!r || r.error) { dlg.msg((r && r.error) || "Could not save."); return false; }
+        notice("Saved", r.name); listUser(); return true;
+      });
+    } });
+    // Typing a different name asks again before replacing.
+    const inp = $(".dlg .dlg-in"); if (inp) inp.addEventListener("input", () => { replace = false; });
+  }
+  function save(anchor) {
+    if (!bridge.userPreset) { saveAs(anchor); return; }
+    bridge.presets.save(bridge.userPreset, true).then(r => notice(r && r.ok ? "Saved" : "Could not save", (r && r.name) || bridge.userPreset));
+  }
+  function remove(anchor) {
+    const name = bridge.userPreset;
+    openDialog(anchor, { title: "Delete “" + name + "”?", okLabel: "Delete", ok: () =>
+      bridge.presets.remove(name).then(ok => { notice(ok ? "Deleted" : "Could not delete", name); listUser(); return true; }) });
+  }
+  function openPresetMenu(anchor) {
+    listUser().then(names => {
+      const user = bridge.userPreset;
+      const groups = [{ title: "Factory", cols: 3, items: byKey.infect_target.options.map((o, i) => ({ label: pad2(i + 1) + "  " + o, on: !user && i === get("preset"), pick: () => loadFactory(i) })) }];
+      if (!bridge.presets) { openGroups(anchor, groups); return; }
+      groups.push({ title: "My presets", cols: names.length > 12 ? 3 : names.length > 6 ? 2 : 1, empty: "None yet: Save keeps this sound here.",
+        items: names.map(nm => ({ label: nm, on: nm === user, pick: () => loadUser(nm) })) });
+      openGroups(anchor, groups, [
+        { label: user ? "Save" : "Save…", pick: () => save(anchor) },
+        { label: "Save as…", pick: () => saveAs(anchor), disabled: !user },
+        { label: "Delete", pick: () => remove(anchor), disabled: !user },
+        { label: "Show folder", pick: () => bridge.presets.showFolder() },
+      ]);
+    });
+  }
+  $("#p-prev", hd).onclick = () => stepPreset(-1);
+  $("#p-next", hd).onclick = () => stepPreset(1);
+  $("#p-name", hd).onclick = e => openPresetMenu(e.currentTarget);
+  function showPreset() {
+    const user = bridge.userPreset;
+    $(".pn", hd).textContent = user ? "My  " + user : pad2(get("preset") + 1) + "  " + byKey.infect_target.options[get("preset")];
+    $("#p-name", hd).classList.toggle("user", !!user);
+  }
+  reg("preset", showPreset);
+  bridge.onMeta(what => {
+    if (what === "userPreset") { showPreset(); listUser(); }
+    (widgets.strain_source || []).forEach(f => f());
+    refreshAllKnobs(); drawColony(); if (!hoverKey) readoutIdle(true);
+  });
 
   /* Assemble the page */
   const stage = $("#stage"); stage.innerHTML = "";
@@ -407,7 +579,7 @@
     vizzes.forEach(z => { if (z.deps.has(key)) z.dirty = true; }); queueViz();
     if (key === "filter_route" || key === "lfo_sync" || key === "lfo2_sync") applyDisabled();
     if (/^(mod\d_(src|dst|amt)|lfo_cutoff|lfo_pw)$/.test(key)) refreshAllKnobs();
-    if (key === "infect" || key === "infect_target") { refreshAllKnobs(); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); }
+    if (key === "infect" || key === "infect_target" || key === "strain_source") { refreshAllKnobs(); stage.style.setProperty("--infect", infectAmt().toFixed(3)); drawColony(); }
     if (key === hoverKey) readout(key); else if (!hoverKey) readoutIdle();
   }
   function applyDisabled() {                                // Filter 2 controls do nothing when routing is Off; balance only matters for Par/Split

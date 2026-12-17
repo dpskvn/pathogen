@@ -23,7 +23,7 @@ bool isPerformanceParam(int id) {
     switch (id) {
     case Volume: case VoiceMode: case Unison: case BendRange: case Glide:
     case ArpMode: case ArpRate: case ArpOctaves: case ArpGate: case ArpSwing: case ArpHold:
-    case InfectTarget: case Infect: case MutateDepth:
+    case InfectTarget: case StrainSource: case Infect: case MutateDepth:
     case ChorusMix: case ChorusRate: case ChorusDepth:
     case DelayMix: case DelayTime: case DelayFeedback: case DelayTone:
         return true;
@@ -41,7 +41,7 @@ bool isMorphable(int id) {
     // Changing these mid-morph would cut notes or change the voice layout.
     case VoiceMode: case Unison: case BendRange:
     case ArpMode: case ArpRate: case ArpOctaves: case ArpHold:
-    case InfectTarget: case Infect: case MutateDepth:
+    case InfectTarget: case StrainSource: case Infect: case MutateDepth:
         return false;
     default:
         return true;

@@ -9,6 +9,16 @@
      bridge.trigger("mutate")           -> momentary action; returns a Promise of the keys it
                                            changed where the host can tell (bridge.reportsMutations)
      bridge.getStrain(index)            -> {key: int} values of factory strain `index`
+     bridge.trigger("capture")          -> the current sound becomes the captured strain
+     bridge.captured                    -> null, or {name, values: {key: int}} (plugin and mock;
+                                           the Move does not report it)
+     bridge.presets                     -> user presets, or null where the host keeps them itself
+                                           (the Move: Schwung's My Presets page):
+                                           list() -> Promise {names, current}; load(name);
+                                           save(name, replace) -> Promise {ok | exists | error};
+                                           remove(name); showFolder(); asStrain(name)
+     bridge.userPreset                  -> name of the loaded user preset, "" for none
+     bridge.onMeta(what => ...)         -> "userPreset" or "strain" changed
      bridge.onScope(({w, v, max}) => ...) -> live output: w = 256 samples (-1..1), v = voices
                                            sounding, max = polyphony (plugin only; a demo wave
                                            in the mock; never on the Move)
@@ -31,9 +41,12 @@
   function base(kind) {
     const values = {};
     params.forEach(p => { values[p.key] = defOf(p); });
-    const listeners = [];
+    const listeners = [], meta = [];
     return {
       kind, params, byKey, values, listeners, reportsMutations: false,
+      captured: null, presets: null, userPreset: "",
+      onMeta(cb) { meta.push(cb); },
+      emitMeta(what) { meta.forEach(cb => cb(what)); },
       ready: Promise.resolve(),
       get: k => values[k],
       getStrain: strain,
@@ -50,12 +63,13 @@
     const rng = seed => { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
     b.loadPreset = function (idx) {
       const s = strain(idx); if (!s) return;
-      Object.keys(s).forEach(k => { if (k !== "preset" && byKey[k]) b.emit(k, s[k], "preset"); });
+      // Strain Source stays, as in the engine: a captured strain outlives preset changes.
+      Object.keys(s).forEach(k => { if (k !== "preset" && k !== "strain_source" && byKey[k]) b.emit(k, s[k], "preset"); });
     };
     b.set = function (key, v) {
       const p = byKey[key]; if (!p) return;
       v = clamp(v, p);
-      if (v === b.values[key]) return;
+      if (v === b.values[key] && key !== "preset") return;   // choosing the preset again reloads it
       b.values[key] = v;
       if (key === "preset") b.loadPreset(v);
       b.listeners.forEach(cb => cb(key, v, "ui"));
@@ -76,6 +90,38 @@
       });
       return Promise.resolve(changed);
     };
+    // Capture and user presets, kept in memory (patches as {key: value}).
+    const store = {};
+    const snapshot = () => Object.fromEntries(params.filter(p => p.type !== "enum" || !p.access).map(p => [p.key, b.values[p.key]]));
+    const capture = (values, name) => { b.captured = { name, values }; b.emitMeta("strain"); b.set("strain_source", 1); };
+    const mockTrigger = b.trigger;
+    b.trigger = name => {
+      if (name !== "capture") return mockTrigger(name);
+      capture(snapshot(), b.userPreset || (strain(b.values.preset) ? P.strains[b.values.preset].name : "Captured"));
+      return Promise.resolve(null);
+    };
+    const setUser = name => { b.userPreset = name; b.emitMeta("userPreset"); };
+    b.presets = {
+      list: () => Promise.resolve({ names: Object.keys(store).sort((x, y) => x.localeCompare(y)), current: b.userPreset }),
+      load(name) {
+        const v = store[name]; if (!v) return Promise.resolve(false);
+        Object.keys(v).forEach(k => { if (k !== "strain_source" && byKey[k] && v[k] !== b.values[k]) b.emit(k, v[k], "host"); });
+        setUser(name); return Promise.resolve(true);
+      },
+      save(name, replace) {
+        name = String(name || "").trim().slice(0, 64);
+        if (!name) return Promise.resolve({ error: "Give the preset a name." });
+        const same = Object.keys(store).find(n => n.toLowerCase() === name.toLowerCase());
+        if (same && !replace) return Promise.resolve({ exists: true, name });
+        if (same) delete store[same];
+        store[name] = snapshot(); setUser(name); return Promise.resolve({ ok: true, name });
+      },
+      remove(name) { const ok = delete store[name]; if (ok && b.userPreset === name) setUser(""); return Promise.resolve(ok); },
+      showFolder() { return Promise.resolve(); },
+      asStrain(name) { if (store[name]) capture(Object.assign({}, store[name]), name); return Promise.resolve(b.captured); },
+    };
+    const mockSet = b.set;
+    b.set = (key, v) => { mockSet(key, v); if (key === "preset") setUser(""); };
     // Demo scope for designing without a host: a wave shaped by osc 1, drifting slightly.
     b.onScope = cb => {
       let t = 0;
@@ -105,7 +151,7 @@
     const J = window.Juce;
     const states = {};
     params.forEach(p => {
-      if (p.key === "mutate" || p.key === "preset") return;
+      if (p.access === "write" || p.key === "preset") return;          // triggers (mutate, capture) have no relay
       const st = isEnum(p) ? J.getComboBoxState(p.key) : J.getSliderState(p.key);
       states[p.key] = st;
       const read = () => (isEnum(p) ? st.getChoiceIndex() : Math.round(st.getScaledValue()));
@@ -129,11 +175,29 @@
     const mutate = J.getNativeFunction("mutate");
     const setPreset = J.getNativeFunction("setPreset");
     b.reportsMutations = true;
-    b.trigger = name => (name === "mutate" ? mutate().then(keys => (Array.isArray(keys) ? keys : null)) : Promise.resolve(null));
+    const fn = name => J.getNativeFunction(name);
+    const setStrain = info => { b.captured = info && info.values ? info : null; b.emitMeta("strain"); return b.captured; };
+    const setUser = name => { name = name || ""; if (name !== b.userPreset) { b.userPreset = name; b.emitMeta("userPreset"); } };
+    b.trigger = name => {
+      if (name === "mutate") return mutate().then(keys => (Array.isArray(keys) ? keys : null));
+      if (name === "capture") return fn("captureStrain")().then(setStrain).then(() => null);
+      return Promise.resolve(null);
+    };
+    b.presets = {
+      list: () => fn("userPresets")().then(r => { setUser(r && r.current); return r || { names: [], current: "" }; }),
+      load: name => fn("loadUserPreset")(name),
+      save: (name, replace) => fn("saveUserPreset")(name, !!replace),
+      remove: name => fn("deleteUserPreset")(name),
+      showFolder: () => fn("showPresetFolder")(),
+      asStrain: name => fn("strainFromPreset")(name).then(setStrain),
+    };
+    window.__JUCE__.backend.addEventListener("userPreset", setUser);
+    window.__JUCE__.backend.addEventListener("strain", setStrain);
     window.__JUCE__.backend.addEventListener("preset", idx => b.emit("preset", Number(idx), "host"));
     b.onScope = cb => window.__JUCE__.backend.addEventListener("scope", frame => cb(frame));
     const getPreset = J.getNativeFunction("getPreset");
-    b.ready = getPreset().then(idx => b.emit("preset", Number(idx), "host"));
+    b.ready = Promise.all([getPreset().then(idx => b.emit("preset", Number(idx), "host")),
+                           fn("getStrain")().then(setStrain), b.presets.list()]);
     return b;
   }
 
@@ -159,7 +223,7 @@
       Object.keys(update || {}).forEach(k => {
         if (!k.startsWith(prefix)) return;
         const key = k.slice(prefix.length), p = byKey[key];
-        if (!p || key === "mutate") return;
+        if (!p || p.access === "write") return;
         const v = parse(p, update[k]);
         if (v !== null && v !== b.values[key]) b.emit(key, v, "host");
       });
@@ -177,7 +241,7 @@
     };
     // Schwung cannot report what changed: the page flashes what arrives just after the press.
     b.trigger = name => {
-      if (name === "mutate") { R.setParam(prefix + "mutate", "Go!"); refetchSoon(); }
+      if (name === "mutate" || name === "capture") { R.setParam(prefix + name, "Go!"); refetchSoon(); }
       return Promise.resolve(null);
     };
     return b;

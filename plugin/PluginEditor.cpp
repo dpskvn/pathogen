@@ -5,6 +5,7 @@
 
 #include "BinaryData.h"
 #include "PluginProcessor.h"
+#include "UserPresets.h"
 #include "pathogen/Params.h"
 
 using namespace pathogen;
@@ -61,6 +62,70 @@ juce::WebBrowserComponent::Options PathogenEditor::makeOptions() {
                                            [this](const juce::Array<juce::var>&, auto complete) {
                                                complete(owner.getCurrentProgram());
                                            })
+                       // User presets (files in Schwung's My Presets format) and the captured strain.
+                       .withNativeFunction("userPresets",
+                                           [this](const juce::Array<juce::var>&, auto complete) {
+                                               juce::Array<juce::var> names;
+                                               for (const auto& n : userpresets::list()) names.add(n);
+                                               auto* o = new juce::DynamicObject();
+                                               o->setProperty("names", names);
+                                               o->setProperty("current", owner.userPresetName());
+                                               complete(juce::var(o));
+                                           })
+                       .withNativeFunction("loadUserPreset",
+                                           [this](const juce::Array<juce::var>& args, auto complete) {
+                                               const auto name = args.isEmpty() ? juce::String() : args[0].toString();
+                                               const auto state = userpresets::load(name);
+                                               if (state.isObject()) {
+                                                   owner.applyPatchState(state);
+                                                   owner.setUserPresetName(name);
+                                               }
+                                               complete(state.isObject());
+                                           })
+                       .withNativeFunction("saveUserPreset",
+                                           [this](const juce::Array<juce::var>& args, auto complete) {
+                                               // args: name, replace. Answers {ok, name} or {exists} or {error}.
+                                               const auto name = userpresets::cleanName(args.isEmpty() ? juce::String() : args[0].toString());
+                                               const bool replace = args.size() > 1 && (bool)args[1];
+                                               auto* o = new juce::DynamicObject();
+                                               if (!replace && userpresets::exists(name)) {
+                                                   o->setProperty("exists", true);
+                                               } else if (const auto r = userpresets::save(name, owner.patchState()); r.failed()) {
+                                                   o->setProperty("error", r.getErrorMessage());
+                                               } else {
+                                                   owner.setUserPresetName(name);
+                                                   o->setProperty("ok", true);
+                                               }
+                                               o->setProperty("name", name);
+                                               complete(juce::var(o));
+                                           })
+                       .withNativeFunction("deleteUserPreset",
+                                           [this](const juce::Array<juce::var>& args, auto complete) {
+                                               const auto name = args.isEmpty() ? juce::String() : args[0].toString();
+                                               const bool ok = userpresets::remove(name);
+                                               if (ok && owner.userPresetName().equalsIgnoreCase(name)) owner.setUserPresetName({});
+                                               complete(ok);
+                                           })
+                       .withNativeFunction("showPresetFolder",
+                                           [](const juce::Array<juce::var>&, auto complete) {
+                                               userpresets::folder().startAsProcess();
+                                               complete({});
+                                           })
+                       .withNativeFunction("captureStrain",
+                                           [this](const juce::Array<juce::var>&, auto complete) {
+                                               owner.captureStrain();
+                                               complete(owner.strainInfo());
+                                           })
+                       .withNativeFunction("strainFromPreset",
+                                           [this](const juce::Array<juce::var>& args, auto complete) {
+                                               const auto name = args.isEmpty() ? juce::String() : args[0].toString();
+                                               owner.setStrainFromPatch(userpresets::load(name), name);
+                                               complete(owner.strainInfo());
+                                           })
+                       .withNativeFunction("getStrain",
+                                           [this](const juce::Array<juce::var>&, auto complete) {
+                                               complete(owner.strainInfo());
+                                           })
                        // The page reports script errors (and self-test results) here.
                        .withNativeFunction("log", [this](const juce::Array<juce::var>& args, auto complete) {
                            auto& apvts = owner.parameters();
@@ -106,7 +171,7 @@ PathogenEditor::PathogenEditor(PathogenProcessor& p)
     setResizeLimits(1000, 600, kWidth * 2, kHeight * 2);
     if (auto* constrainer = getConstrainer()) constrainer->setFixedAspectRatio((double)kWidth / kHeight);
     setSize(kWidth, kHeight);
-    startTimerHz(30); // scope frames, and program changes
+    startTimerHz(30); // scope frames, program, user preset and strain changes
 }
 
 PathogenEditor::~PathogenEditor() { stopTimer(); }
@@ -118,6 +183,11 @@ void PathogenEditor::timerCallback() {
     if (program != shownProgram) {
         shownProgram = program;
         browser.emitEventIfBrowserIsVisible("preset", program);
+    }
+    if (const int serial = owner.presetSerial(); serial != shownSerial) {
+        shownSerial = serial;
+        browser.emitEventIfBrowserIsVisible("userPreset", owner.userPresetName());
+        browser.emitEventIfBrowserIsVisible("strain", owner.strainInfo());
     }
     sendScope();
 }

@@ -43,7 +43,7 @@ DISPLAY = {
     "chorus_rate": "Hz = 0.05 * 100^(v/127)  (0.05 .. 5 Hz)",
     "delay_mix": "%", "delay_fb": "% = 95 * v/127",
     "delay_tone": "Hz = 500 * 36^(v/127) (low-pass on the repeats)",
-    "infect": "% blend from your sound (0) to the strain preset (127)",
+    "infect": "% blend from your sound (0) to the strain (127): a factory preset or a captured sound",
     "mutate_depth": "%",
     "unison": "voices per note", "uni_detune": "semitones spread = 0.6 * (v/127)^2",
     "glide": "0 = off, else seconds = 0.003 * 1000^(v/127)",

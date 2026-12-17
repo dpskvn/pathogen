@@ -58,9 +58,27 @@
                 "Infect: morphs your",
                 "sound toward it",
                 "0 = your own sound",
+                "Capture: click to",
+                "make this sound the",
+                "strain (Source: Capt)",
+                "Source: Bank or Capt",
                 "Mutate: click to",
                 "randomize; Depth",
                 "sets how far"
+            ]
+        },
+        {
+            "title": "My Presets",
+            "lines": [
+                "Save your sounds on",
+                "the My Presets page",
+                "after the last knob",
+                "page. Desktop",
+                "Pathogen presets",
+                "load there too:",
+                "upload the file to",
+                "presets/pathogen",
+                "with Schwung Manager"
             ]
         },
         {

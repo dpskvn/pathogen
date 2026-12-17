@@ -37,10 +37,21 @@ const host_api_v1_t* g_host = nullptr;
 // Knob pages for the Move (128x64 display, 8 knobs per page).
 
 constexpr int kNone = -1;
-constexpr int kMutateKnob = -2; // the "mutate" trigger, which is not an engine parameter
-const char* const kMutateOptions[] = {"-", "Go!"};
+// Triggers, which are not engine parameters: "mutate", and "capture" (the
+// current sound becomes the captured strain). Both fire on their "Go!" option.
+constexpr int kMutateKnob = -2;
+constexpr int kCaptureKnob = -3;
+const char* const kTriggerOptions[] = {"-", "Go!"};
 
-const char* knobKey(int k) { return k == kMutateKnob ? "mutate" : kParamInfo[k].key; }
+const char* knobKey(int k) {
+    if (k == kMutateKnob) return "mutate";
+    if (k == kCaptureKnob) return "capture";
+    return kParamInfo[k].key;
+}
+
+bool isTriggerKey(const char* key) { return strcmp(key, "mutate") == 0 || strcmp(key, "capture") == 0; }
+
+bool triggerFires(const char* val) { return strcasecmp(val, kTriggerOptions[1]) == 0 || strcmp(val, "1") == 0; }
 
 // One knob slot. Slots a page leaves out are empty (kNone): a plain int array
 // would zero-fill them, and 0 is a real parameter (Osc 1 Shape).
@@ -73,7 +84,7 @@ const Level kLevels[] = {
       kNone, kNone, kNone}},
     {"arp", "Arpeggiator", {ArpMode, ArpRate, ArpOctaves, ArpHold, ArpGate, ArpSwing, kNone, kNone}},
     {"fx", "Effects", {ChorusMix, ChorusRate, ChorusDepth, kNone, DelayMix, DelayTime, DelayFeedback, DelayTone}},
-    {"infect", "Infection", {InfectTarget, Infect, kNone, kNone, MutateDepth, kMutateKnob, kNone, kNone}},
+    {"infect", "Infection", {InfectTarget, Infect, StrainSource, kCaptureKnob, MutateDepth, kMutateKnob, kNone, kNone}},
     {"global", "Global", {VoiceMode, Unison, UnisonDetune, Glide, BendRange, PanSpread, Volume, kNone}},
 };
 constexpr int kNumLevels = (int)(sizeof(kLevels) / sizeof(kLevels[0]));
@@ -114,10 +125,13 @@ int writeChainParams(char* buf, int cap) {
             o.put("}");
         }
     }
-    // Mutate: a trigger (click fires it, never turned by a knob).
+    // Triggers (a click fires them, never turned by a knob).
     o.put(",{\"key\":\"mutate\",\"name\":\"Mutate\",\"short_name\":\"Mutate\",\"type\":\"enum\","
           "\"options\":[\"%s\",\"%s\"],\"access\":\"write\"}",
-          kMutateOptions[0], kMutateOptions[1]);
+          kTriggerOptions[0], kTriggerOptions[1]);
+    o.put(",{\"key\":\"capture\",\"name\":\"Capture Strain\",\"short_name\":\"Capture\",\"type\":\"enum\","
+          "\"options\":[\"%s\",\"%s\"],\"access\":\"write\"}",
+          kTriggerOptions[0], kTriggerOptions[1]);
     o.put("]");
     return o.result();
 }
@@ -246,7 +260,15 @@ void setParam(void* instance, const char* key, const char* val) {
     }
     if (strcmp(key, "mutate") == 0) {
         // Fires on the "Go!" option (by name or index); "-" / "0" do nothing.
-        if (strcasecmp(val, kMutateOptions[1]) == 0 || strcmp(val, "1") == 0) inst->engine.mutate();
+        if (triggerFires(val)) inst->engine.mutate();
+        return;
+    }
+    if (strcmp(key, "capture") == 0) {
+        // The current sound becomes the strain, and Infect morphs toward it.
+        if (triggerFires(val)) {
+            inst->engine.captureStrain();
+            inst->engine.setParam(StrainSource, 1);
+        }
         return;
     }
     if (strcmp(key, "all_notes_off") == 0) {
@@ -276,8 +298,8 @@ int getParam(void* instance, const char* key, char* buf, int bufLen) {
     }
     if (strcmp(key, "chain_params") == 0) return writeChainParams(buf, bufLen);
     if (strcmp(key, "ui_hierarchy") == 0) return writeUiHierarchy(buf, bufLen);
-    if (strcmp(key, "mutate") == 0) {
-        const int w = snprintf(buf, (size_t)bufLen, "%s", kMutateOptions[0]);
+    if (isTriggerKey(key)) {
+        const int w = snprintf(buf, (size_t)bufLen, "%s", kTriggerOptions[0]);
         return w < bufLen ? w : -1;
     }
     if (strcmp(key, "name") == 0) {

@@ -34,6 +34,14 @@ public:
     // Randomizes the patch by the Mutation Depth parameter.
     void mutate();
 
+    // Captured strain: a stored sound that Infect morphs toward while Strain
+    // Source is "Captured". captureStrain() takes the current sound;
+    // setCapturedStrain(values) takes kNumParams values, nullptr clears it.
+    void captureStrain();
+    void setCapturedStrain(const int* values);
+    bool hasCapturedStrain() const { return hasStrain_; }
+    int capturedStrain(int id) const { return strain_[id]; }
+
     // MIDI-level input. With the arpeggiator on, notes feed the arp instead
     // of the voices directly.
     void noteOn(int note, int velocity);
@@ -85,8 +93,11 @@ private:
     int params_[kNumParams];    // effective values (after Infect), for discrete reads
     float target_[kNumParams];  // effective values as floats (Infect blends finely)
     float smooth_[kNumParams];  // smoothed toward target_
-    int infectVals_[kNumParams]; // values of the Infect target preset
-    int infectLoaded_ = -1;
+    int infectVals_[kNumParams]; // values Infect morphs toward (a preset or the captured strain)
+    int infectLoaded_ = -1;      // preset index in infectVals_, kInfectCaptured, or -1 (stale)
+    static constexpr int kInfectCaptured = -2;
+    int strain_[kNumParams];     // captured strain
+    bool hasStrain_ = false;
     uint32_t mutateSeed_ = 0x9E3779B9u;
 
     Chorus chorus_;

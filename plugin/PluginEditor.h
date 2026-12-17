@@ -36,6 +36,7 @@ private:
     std::vector<std::unique_ptr<juce::WebSliderParameterAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<juce::WebComboBoxParameterAttachment>> comboAttachments;
     int shownProgram = -1;
+    int shownSerial = -1;
     int shownVoices = -1;
     bool scopeWasSilent = false;
 

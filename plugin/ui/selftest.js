@@ -34,6 +34,46 @@
   await log(`after Infect 90 toward strain 2: infect=${b.get("infect")} strain=${b.get("infect_target")}, ${rings} heard markers drawn`);
   b.set("infect", 0);
 
+  // User presets (a throwaway file, deleted at the end) and the captured strain.
+  if (b.presets) {
+    const T = "Pathogen Selftest";
+    b.set("cutoff", 77);
+    await wait(300);
+    const saved = await b.presets.save(T, true);
+    const listed = (await b.presets.list()).names.includes(T);
+    b.set("preset", 3);
+    await wait(600);
+    const factoryCutoff = b.get("cutoff");
+    const loaded = await b.presets.load(T);
+    await wait(600);
+    await log(`user preset: save ${JSON.stringify(saved)}, listed ${listed}, load ${loaded}, cutoff ${b.get("cutoff")} (saved 77, factory 3 has ${factoryCutoff}), current "${b.userPreset}", header "${document.querySelector("#p-name .pn").textContent}"`);
+    const again = await b.presets.save(T, false);
+    await log(`save again without replace: ${JSON.stringify(again)}`);
+    b.set("preset", 6);
+    await wait(600);
+    const strain = await b.presets.asStrain(T);
+    window.PathogenUI.setValue("infect", 127);
+    await wait(500);
+    await log(`strain from preset: name "${strain && strain.name}", cutoff in strain ${strain && strain.values.cutoff}, source ${b.get("strain_source")}, ${document.querySelectorAll(".ctl.infected").length} heard markers, strain shows "${document.querySelector(".strain .sv").textContent}"`);
+    b.set("preset", 2);
+    await wait(600);
+    await log(`after factory preset 2: source ${b.get("strain_source")} (stays 1), strain "${b.captured && b.captured.name}"`);
+    await b.trigger("capture");
+    await wait(300);
+    await log(`capture: strain "${b.captured && b.captured.name}", cutoff ${b.captured && b.captured.values.cutoff} (sound has ${b.get("cutoff")})`);
+    b.set("infect", 0);
+    b.set("strain_source", 0);
+    // Interchange with the Move: a fixture in Schwung's format, if one was put in the folder.
+    if ((await b.presets.list()).names.includes("Pathogen Move Fixture")) {
+      const ok = await b.presets.load("Pathogen Move Fixture");
+      await wait(600);
+      await log(`move fixture: load ${ok}, cutoff ${b.get("cutoff")} osc2_semi ${b.get("osc2_semi")} source ${b.get("strain_source")}, strain cutoff ${b.captured && b.captured.values.cutoff}`);
+      await b.presets.save("Pathogen Selftest Export", true);
+    }
+    const removed = await b.presets.remove(T);
+    await log(`delete: ${removed}, still listed ${(await b.presets.list()).names.includes(T)}`);
+  }
+
   // Live scope: frames arrive while silent; with a note held, a waveform and one voice.
   if (window.Juce) {
     let frames = 0, last = null;

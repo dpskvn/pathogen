@@ -29,6 +29,7 @@ void presetValues(int index, int* out);
 
 // Applies the preset to the engine. Continuous parameters glide to their new
 // values over a few milliseconds, so switching presets while playing is smooth.
+// Strain Source is left alone, so a captured strain stays selected.
 void applyPreset(Engine& engine, int index);
 
 } // namespace pathogen

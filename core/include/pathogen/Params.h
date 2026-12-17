@@ -104,8 +104,9 @@ enum class ParamKind : uint8_t {
     X(DelayTime,    "delay_time",   "Delay Time",      "Time",   0,   6,   2,   Choice,     kOptDelayTime, nullptr) \
     X(DelayFeedback,"delay_fb",     "Delay Feedback",  "Fdbk",   0,   127, 50,  Continuous, nullptr,       nullptr) \
     X(DelayTone,    "delay_tone",   "Delay Tone",      "Tone",   0,   127, 80,  Continuous, nullptr,       nullptr) \
-    /* ---- Infection: morph toward a preset, mutation ---- */                                      \
+    /* ---- Infection: morph toward a preset or a captured sound, mutation ---- */                                      \
     X(InfectTarget, "infect_target","Infect Strain",   "Strain", 0,   PATHOGEN_NUM_PRESETS - 1, 4, Choice, kOptPresetNames, nullptr) \
+    X(StrainSource, "strain_source","Strain Source",   "Source", 0,   1,   0,   Choice,     kOptStrainSrc, nullptr) \
     X(Infect,       "infect",       "Infection",       "Infect", 0,   127, 0,   Continuous, nullptr,       nullptr) \
     X(MutateDepth,  "mutate_depth", "Mutation Depth",  "Depth",  0,   127, 40,  Stepped,    nullptr,       nullptr) \
     /* ---- Global ---- */                                                                          \

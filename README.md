@@ -45,8 +45,12 @@ voices, the plugin 16.
 Effects: stereo chorus and a tempo-synced ping-pong delay with a darkening, saturating feedback path.
 
 Fun controls:
-- **Infect** blends the sound toward any factory preset (the *strain*); at 0 you are back to your own
-  sound, because the saved values never change, only what is played.
+- **Infect** blends the sound toward a *strain*: any factory preset, or a sound of your own that you
+  captured (Strain Source: Captured). At 0 you are back to your own sound, because the saved values
+  never change, only what is played. **Capture** makes the current sound the strain; it stays when
+  you load another preset, so you can capture one sound, load another and morph between them. In
+  the plugin, the strain menu also takes any of your presets. The captured strain is saved with the
+  sound.
 - **Mutate** randomizes the patch by *Mutation Depth*, leaving volume, voice mode, arp and effects alone
   and keeping the result audible. On the Move it is a Schwung trigger; in the plugin, the "Mutate!" button.
 
@@ -69,12 +73,26 @@ Open `plugin/ui/index.html` in a browser to work on the UI without a host (it us
 parameters, options or presets. To check the UI inside the plugin, run the standalone app with
 `PATHOGEN_UI_SELFTEST=1`; it exercises the bridge and logs the results to the terminal.
 
-## Factory presets
+## Presets
+
+### Factory presets
 
 21 presets live in `core/src/Presets.cpp`, each listing only the parameters that differ from
 the defaults. On the Move they appear in the Schwung preset browser on the main page; in a DAW
 they are the plugin's programs. `pathogen-bench --presets tour.wav` plays every preset and prints
 its level, which is handy for keeping volumes balanced.
+
+### Your own presets
+
+- **Plugin:** the preset menu has Save, Save as, Delete and Show folder. Presets are files in
+  `~/Library/Audio/Presets/Dino Paskvan/Pathogen` (macOS) or `Documents\Pathogen\Presets`
+  (Windows), one `.json` file per sound.
+- **Move:** Schwung saves your sounds on the **My Presets** page after the last knob page.
+- **Moving sounds between them:** both use the same file format, Schwung's
+  (`{"name", "module": "pathogen", "version": 1, "state": {...}}`). To take a plugin preset to
+  the Move, upload its file to `/data/UserData/schwung/presets/pathogen/` with Schwung Manager's
+  file page; it then shows up under My Presets. To bring a Move preset to the plugin, download it
+  from that folder and drop it into the plugin's preset folder.
 
 ## Build
 

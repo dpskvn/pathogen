@@ -5,10 +5,12 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 #include "pathogen/Engine.h"
 #include "pathogen/Mutate.h"
+#include "pathogen/Patch.h"
 #include "pathogen/Presets.h"
 
 using namespace pathogen;
@@ -439,6 +441,54 @@ static void testInfect() {
     CHECK(back && e.getParam(Cutoff) == 20, "Infect 0 should return to the user's own values");
 }
 
+static void testCapturedStrain() {
+    std::printf("captured strain (Infect toward your own sound)\n");
+    Engine e;
+    e.prepare(44100.f);
+    const int acid = findPreset("Acid Infection"), bell = findPreset("Glass Bell");
+    int acidVals[kNumParams];
+    presetValues(acid, acidVals);
+    applyPreset(e, acid);
+    e.captureStrain();
+    CHECK(e.hasCapturedStrain(), "captureStrain() captured nothing");
+    e.setParam(StrainSource, 1);
+    applyPreset(e, bell); // a factory preset keeps the captured strain selected
+    CHECK(e.getParam(StrainSource) == 1, "a preset load reset Strain Source");
+    e.setParam(Infect, 127);
+    bool full = true;
+    for (int i = 0; i < kNumParams; ++i)
+        if (isMorphable(i) && e.effectiveParam(i) != acidVals[i]) full = false;
+    CHECK(full, "Infect 127 with a captured strain should play the captured sound");
+    e.setParam(StrainSource, 0);
+    int bankVals[kNumParams];
+    presetValues(e.getParam(InfectTarget), bankVals);
+    CHECK(e.effectiveParam(Cutoff) == bankVals[Cutoff], "Strain Source Bank should morph toward the bank");
+
+    // Patch JSON: the strain survives a round trip; a patch without one keeps it.
+    e.setParam(StrainSource, 1);
+    static char json[16384], json2[16384];
+    CHECK(writePatchJson(e, json, sizeof json) > 0, "patch with a strain did not fit");
+    Engine f;
+    f.prepare(44100.f);
+    readPatchJson(f, json);
+    CHECK(writePatchJson(f, json2, sizeof json2) > 0 && std::strcmp(json, json2) == 0, "strain round trip differs");
+    readPatchJson(f, "{\"_v\":1,\"cutoff\":10}");
+    CHECK(f.hasCapturedStrain() && f.capturedStrain(Cutoff) == acidVals[Cutoff] && f.getParam(StrainSource) == 1,
+          "a patch without a strain changed the captured one");
+    CHECK(f.getParam(Cutoff) == 10, "patch value not applied");
+    // Keys in any order still load (a file edited by hand, or re-serialized).
+    readPatchJson(f, "{\"volume\":90,\"cutoff\":33,\"_v\":1,\"osc1_shape\":5}");
+    CHECK(f.getParam(Cutoff) == 33 && f.getParam(Volume) == 90 && f.getParam(Osc1Shape) == 5,
+          "out-of-order patch keys not found");
+    // "Captured" without a captured strain falls back to the bank.
+    Engine g;
+    g.prepare(44100.f);
+    g.setParam(StrainSource, 1);
+    g.setParam(Infect, 127);
+    presetValues(g.getParam(InfectTarget), bankVals);
+    CHECK(g.effectiveParam(Cutoff) == bankVals[Cutoff], "an empty captured strain should fall back to the bank");
+}
+
 static void testMutate() {
     std::printf("mutate\n");
     Engine e;
@@ -512,6 +562,7 @@ int main() {
     testArpTransport();
     testLfoBeat();
     testInfect();
+    testCapturedStrain();
     testMutate();
     testDelay();
     testUnisonPoly();

@@ -55,6 +55,11 @@ That is also how to run the realtime tripwire locally: it only works on Linux (s
   remove a key (a new parameter can go anywhere in the table). Choice values are stored as option
   indices: add new options at the end of an option list, never in between. After any change run
   `scripts/gen-ui-data.sh`; CI fails if `plugin/ui/parameters.*` is stale.
+- **Patch format** (`core/src/Patch.cpp`): the Move's state, Schwung's My Presets files and the
+  plugin's user preset files (`plugin/UserPresets.cpp`) all carry the same flat patch object. The
+  captured strain is `"strain":1` plus one `"s.<key>"` per parameter; never change that prefix. A
+  patch without a strain must leave the current strain and Strain Source alone (engine, Move and
+  plugin all follow this, and so does a factory preset load).
 - **Move knob pages** (`move/pathogen_move.cpp`): `move-harness` fails on duplicate keys, two knobs
   with the same label on one page, or knobs missing from chain_params. Short labels must be
   distinct within a page.

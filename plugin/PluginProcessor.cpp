@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "pathogen/Mutate.h"
+#include "pathogen/Patch.h"
 #include "pathogen/Presets.h"
 
 using namespace pathogen;
@@ -30,6 +31,11 @@ void PathogenProcessor::setParamValue(int id, int value) {
     }
 }
 
+int PathogenProcessor::paramValue(int id) const {
+    const int v = (int)std::lround(raw[(size_t)id]->load());
+    return kParamInfo[id].kind == ParamKind::Choice ? v + kParamInfo[id].min : v;
+}
+
 void PathogenProcessor::timerCallback() {
     // "Mutate" is a momentary button: mutate the patch, then pop it back up.
     if (mutateButton->load() < 0.5f) return;
@@ -39,10 +45,7 @@ void PathogenProcessor::timerCallback() {
 
 juce::StringArray PathogenProcessor::mutate() {
     int values[kNumParams];
-    for (int i = 0; i < kNumParams; ++i) {
-        const int v = (int)std::lround(raw[(size_t)i]->load());
-        values[i] = kParamInfo[i].kind == ParamKind::Choice ? v + kParamInfo[i].min : v;
-    }
+    for (int i = 0; i < kNumParams; ++i) values[i] = paramValue(i);
     int before[kNumParams];
     std::copy(values, values + kNumParams, before);
     mutateValues(values, values[MutateDepth], mutateSeed);
@@ -110,6 +113,7 @@ void PathogenProcessor::handleMidi(const juce::MidiMessage& m) {
 
 void PathogenProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
+    pullStrain();
     syncParams(); // engine ignores values that did not change
     if (const int t = pendingTestNote.exchange(-1); t >= 0) {
         if (t) engine.noteOn(60, 100);
@@ -178,10 +182,132 @@ const juce::String PathogenProcessor::getProgramName(int index) {
 void PathogenProcessor::setCurrentProgram(int index) {
     if (index < 0 || index >= kNumPresets) return;
     currentProgram = index;
+    setUserPresetName({});
     int values[kNumParams];
     presetValues(index, values);
     // Go through the parameters (not the engine) so the host and UI see the change.
-    for (int i = 0; i < kNumParams; ++i) setParamValue(i, values[i]);
+    // Strain Source stays, as in the engine's applyPreset: a captured strain outlives presets.
+    for (int i = 0; i < kNumParams; ++i)
+        if (i != StrainSource) setParamValue(i, values[i]);
+}
+
+// ---------------------------------------------------------------------------
+// Captured strain and user presets
+
+void PathogenProcessor::setStrain(const int* values, const juce::String& name) {
+    {
+        const juce::ScopedLock sl(lock);
+        hasStrain = values != nullptr;
+        for (int i = 0; i < kNumParams; ++i)
+            strainVals[(size_t)i] = values ? clampParam(i, values[i]) : kParamInfo[i].def;
+        strainName = values ? name : juce::String();
+        // Sequence lock: odd while writing, so the audio thread skips a half-written strain.
+        const uint32_t seq = sharedSeq.load(std::memory_order_relaxed);
+        sharedSeq.store(seq + 1, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+        for (int i = 0; i < kNumParams; ++i) shared[(size_t)i].store(strainVals[(size_t)i], std::memory_order_relaxed);
+        sharedHas.store(hasStrain, std::memory_order_relaxed);
+        sharedSeq.store(seq + 2, std::memory_order_release);
+    }
+    ++serial;
+}
+
+void PathogenProcessor::pullStrain() {
+    const uint32_t seq = sharedSeq.load(std::memory_order_acquire);
+    if (seq == strainSeen || (seq & 1u)) return;
+    int values[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) values[i] = shared[(size_t)i].load(std::memory_order_relaxed);
+    const bool has = sharedHas.load(std::memory_order_relaxed);
+    std::atomic_thread_fence(std::memory_order_acquire);
+    if (sharedSeq.load(std::memory_order_relaxed) != seq) return; // written meanwhile: next block
+    engine.setCapturedStrain(has ? values : nullptr);
+    strainSeen = seq;
+}
+
+juce::var PathogenProcessor::patchState() const {
+    auto* o = new juce::DynamicObject();
+    o->setProperty("_v", kPatchVersion);
+    for (int i = 0; i < kNumParams; ++i) o->setProperty(kParamInfo[i].key, paramValue(i));
+    o->setProperty("preset", currentProgram.load());
+    const juce::ScopedLock sl(lock);
+    if (hasStrain) {
+        o->setProperty("strain", 1);
+        for (int i = 0; i < kNumParams; ++i)
+            o->setProperty(juce::String(kStrainKeyPrefix) + kParamInfo[i].key, strainVals[(size_t)i]);
+        o->setProperty("strain_name", strainName); // plugin only; the Move ignores it
+    }
+    return juce::var(o);
+}
+
+namespace {
+// A patch value as an int, or fallback when it is missing or not a number.
+int patchInt(const juce::var& state, const juce::String& key, int fallback) {
+    const auto& v = state[juce::Identifier(key)];
+    return (v.isInt() || v.isInt64() || v.isDouble() || v.isBool()) ? (int)std::lround((double)v) : fallback;
+}
+} // namespace
+
+void PathogenProcessor::applyPatchState(const juce::var& state) {
+    if (!state.isObject()) return;
+    const bool withStrain = patchInt(state, "strain", 0) == 1;
+    if (withStrain) {
+        int values[kNumParams];
+        for (int i = 0; i < kNumParams; ++i)
+            values[i] = patchInt(state, juce::String(kStrainKeyPrefix) + kParamInfo[i].key, kParamInfo[i].def);
+        setStrain(values, state["strain_name"].toString());
+    }
+    for (int i = 0; i < kNumParams; ++i) {
+        if (i == StrainSource && !withStrain) continue; // keep the current strain selected
+        setParamValue(i, clampParam(i, patchInt(state, kParamInfo[i].key, kParamInfo[i].def)));
+    }
+    const int program = patchInt(state, "preset", -1);
+    if (program >= 0 && program < kNumPresets) currentProgram = program;
+}
+
+juce::String PathogenProcessor::userPresetName() const {
+    const juce::ScopedLock sl(lock);
+    return userName;
+}
+
+void PathogenProcessor::setUserPresetName(const juce::String& name) {
+    {
+        const juce::ScopedLock sl(lock);
+        if (userName == name) return;
+        userName = name;
+    }
+    ++serial;
+}
+
+void PathogenProcessor::captureStrain() {
+    int values[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) values[i] = paramValue(i);
+    auto name = userPresetName();
+    if (name.isEmpty()) name = getProgramName(currentProgram.load());
+    setStrain(values, name);
+    setParamValue(StrainSource, 1);
+}
+
+bool PathogenProcessor::setStrainFromPatch(const juce::var& state, const juce::String& name) {
+    if (!state.isObject()) return false;
+    int values[kNumParams];
+    for (int i = 0; i < kNumParams; ++i)
+        values[i] = clampParam(i, patchInt(state, kParamInfo[i].key, kParamInfo[i].def));
+    setStrain(values, name);
+    setParamValue(StrainSource, 1);
+    return true;
+}
+
+juce::var PathogenProcessor::strainInfo() const {
+    const juce::ScopedLock sl(lock);
+    if (!hasStrain) return {};
+    auto* values = new juce::DynamicObject();
+    for (int i = 0; i < kNumParams; ++i) // enums as option indices, as the UI reads them
+        values->setProperty(kParamInfo[i].key, strainVals[(size_t)i] -
+                                                   (kParamInfo[i].kind == ParamKind::Choice ? kParamInfo[i].min : 0));
+    auto* o = new juce::DynamicObject();
+    o->setProperty("name", strainName);
+    o->setProperty("values", juce::var(values));
+    return juce::var(o);
 }
 
 void PathogenProcessor::readScope(float* dest, int count) const {
@@ -196,6 +322,16 @@ juce::AudioProcessorEditor* PathogenProcessor::createEditor() { return new Patho
 void PathogenProcessor::getStateInformation(juce::MemoryBlock& destData) {
     auto state = apvts.copyState();
     state.setProperty("program", currentProgram.load(), nullptr); // so the UI can name the sound
+    {
+        const juce::ScopedLock sl(lock);
+        if (userName.isNotEmpty()) state.setProperty("userPreset", userName, nullptr);
+        if (hasStrain) {
+            juce::ValueTree strain{"STRAIN"};
+            strain.setProperty("name", strainName, nullptr);
+            for (int i = 0; i < kNumParams; ++i) strain.setProperty(kParamInfo[i].key, strainVals[(size_t)i], nullptr);
+            state.appendChild(strain, nullptr);
+        }
+    }
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, destData);
 }
 
@@ -204,7 +340,20 @@ void PathogenProcessor::setStateInformation(const void* data, int sizeInBytes) {
         if (xml->hasTagName(apvts.state.getType())) {
             auto state = juce::ValueTree::fromXml(*xml);
             currentProgram = juce::jlimit(0, kNumPresets - 1, (int)state.getProperty("program", 0));
+            const auto user = state.getProperty("userPreset").toString();
+            state.removeProperty("userPreset", nullptr);
+            const auto strain = state.getChildWithName("STRAIN");
+            if (strain.isValid()) {
+                int values[kNumParams];
+                for (int i = 0; i < kNumParams; ++i)
+                    values[i] = (int)strain.getProperty(kParamInfo[i].key, kParamInfo[i].def);
+                setStrain(values, strain.getProperty("name").toString());
+                state.removeChild(strain, nullptr);
+            } else {
+                setStrain(nullptr, {});
+            }
             apvts.replaceState(state);
+            setUserPresetName(user);
         }
 }
 

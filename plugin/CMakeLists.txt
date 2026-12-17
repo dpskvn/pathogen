@@ -39,7 +39,7 @@ foreach(f ${PATHOGEN_UI_FILES})
 endforeach()
 juce_add_binary_data(PathogenUI SOURCES ${PATHOGEN_UI_FILES})
 
-target_sources(Pathogen PRIVATE PluginProcessor.cpp PluginEditor.cpp)
+target_sources(Pathogen PRIVATE PluginProcessor.cpp PluginEditor.cpp UserPresets.cpp)
 target_compile_definitions(Pathogen PUBLIC
     JUCE_WEB_BROWSER=1
     JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1

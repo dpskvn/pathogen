@@ -77,7 +77,9 @@ void Engine::resetToDefaults() {
     for (int i = 0; i < kNumParams; ++i) {
         base_[i] = params_[i] = kParamInfo[i].def;
         target_[i] = smooth_[i] = (float)params_[i];
+        strain_[i] = kParamInfo[i].def;
     }
+    hasStrain_ = false;
     infectLoaded_ = -1;
     refreshEffective();
     dirty_ = true;
@@ -88,8 +90,17 @@ void Engine::setParam(int id, int value) {
     value = clampParam(id, value);
     if (base_[id] == value) return;
     base_[id] = value;
-    if (id == InfectTarget || id == Infect) refreshEffective();
+    if (id == InfectTarget || id == StrainSource || id == Infect) refreshEffective();
     else applyEffective(id);
+}
+
+void Engine::captureStrain() { setCapturedStrain(base_); }
+
+void Engine::setCapturedStrain(const int* values) {
+    hasStrain_ = values != nullptr;
+    for (int i = 0; i < kNumParams; ++i) strain_[i] = values ? clampParam(i, values[i]) : kParamInfo[i].def;
+    infectLoaded_ = -1;
+    refreshEffective();
 }
 
 void Engine::mutate() {
@@ -100,9 +111,13 @@ void Engine::mutate() {
 }
 
 void Engine::refreshEffective() {
-    if (infectLoaded_ != base_[InfectTarget]) {
-        presetValues(base_[InfectTarget], infectVals_); // a table lookup, no allocation
-        infectLoaded_ = base_[InfectTarget];
+    // Without a captured strain, "Captured" falls back to the bank.
+    const int want = (base_[StrainSource] == 1 && hasStrain_) ? kInfectCaptured : base_[InfectTarget];
+    if (infectLoaded_ != want) {
+        if (want == kInfectCaptured)
+            for (int i = 0; i < kNumParams; ++i) infectVals_[i] = strain_[i];
+        else presetValues(want, infectVals_); // a table lookup, no allocation
+        infectLoaded_ = want;
     }
     for (int i = 0; i < kNumParams; ++i) applyEffective(i);
 }

@@ -218,7 +218,8 @@ void presetValues(int index, int* out) {
 void applyPreset(Engine& engine, int index) {
     int v[kNumParams];
     presetValues(index, v);
-    for (int i = 0; i < kNumParams; ++i) engine.setParam(i, v[i]);
+    for (int i = 0; i < kNumParams; ++i)
+        if (i != StrainSource) engine.setParam(i, v[i]); // a captured strain outlives preset changes
 }
 
 } // namespace pathogen

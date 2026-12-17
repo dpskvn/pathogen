@@ -126,6 +126,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .menu { position: absolute; z-index: 60; display: grid; padding: 4px; gap: 0 2px; background: var(--ink-1); border: 1px solid var(--line-hi); border-radius: var(--r-md); box-shadow: 0 10px 30px rgba(0,0,0,.7); }
 .menu-i { background: none; border: 0; text-align: left; padding: 4px 12px 4px 8px; font-size: var(--fs-sm); color: var(--fg); white-space: pre; border-radius: var(--r-sm); }
 .menu-i:hover, .menu-i:focus { background: var(--ink-3); } .menu-i.on { background: var(--host); color: var(--on-host); font-weight: 600; }
+/* Grouped menus (preset browser, strain picker) and small dialogs */
+.menu-g, .dlg { display: flex; flex-direction: column; gap: 2px; max-width: 760px; }
+.menu-grid { display: grid; grid-auto-flow: column; gap: 0 2px; }
+.menu-h { padding: 6px 8px 2px; font-size: var(--fs-xs); color: var(--fg-faint); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.menu-g .menu-h:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--edge); padding-top: 8px; }
+.menu-empty { padding: 2px 8px 4px; font-size: var(--fs-sm); color: var(--fg-dim); }
+.menu-acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; padding: 6px 4px 2px; border-top: 1px solid var(--edge); }
+.menu-a { min-height: 26px; padding: 2px 12px; background: var(--ink-2); border: 1px solid var(--edge); border-radius: var(--r-md); color: var(--fg); font-size: var(--fs-sm); }
+.menu-a:hover:not(:disabled), .menu-a:focus { background: var(--ink-3); border-color: var(--line-hi); }
+.menu-a:disabled { color: var(--fg-faint); opacity: .6; }
+.menu-a.pri { background: var(--host); border-color: var(--host); color: var(--on-host); font-weight: 600; }
+.dlg { width: 300px; padding: 6px 8px 8px; }
+.dlg .menu-h { padding: 2px 0 4px; text-transform: none; font-size: var(--fs-sm); color: var(--fg); letter-spacing: 0; }
+.dlg-in { height: 30px; padding: 0 8px; background: var(--d-bg); border: 1px solid var(--d-edge); border-radius: var(--r-md); color: var(--d-amber); font: 700 15px var(--font-led); }
+.dlg-in:focus { outline: 2px solid var(--host); outline-offset: 1px; }
+.dlg-msg { min-height: 16px; font-size: var(--fs-xs); color: var(--state-mutated); }
+.pname.user .pn { color: var(--d-spore); }
+.sel.strain.captured .sel-b { color: var(--d-amber); }
 
 /* ---------------- visualisations ---------------- */
 .viz { position: relative; background: var(--d-bg); border: 1px solid var(--d-edge); border-radius: var(--r-md); overflow: hidden; flex: none; }

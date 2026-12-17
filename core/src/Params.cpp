@@ -24,6 +24,7 @@ static const char* const kOptModDst[]    = {"Off", "Ptch", "Osc2", "Shp1", "Shp2
 static const char* const kOptArpMode[]   = {"Off", "Up", "Down", "UpDn", "Rand", "Ord"};
 static const char* const kOptArpRate[]   = {"1/4", "1/8", "1/8T", "1/16", "16T", "1/32"};
 static const char* const kOptDelayTime[] = {"1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2"};
+static const char* const kOptStrainSrc[] = {"Bank", "Capt"};
 
 // Full option names, for UIs with room for them (plugin, browser).
 static const char* const kLongSubShape[]  = {"Square", "Triangle"};
@@ -43,6 +44,7 @@ static const char* const kLongLfoDiv[]    = {"8 bars", "4 bars", "2 bars", "1 ba
                                              "1/4 dotted", "1/4", "1/4 triplet", "1/8 dotted", "1/8",
                                              "1/8 triplet", "1/16", "1/16 triplet", "1/32"};
 static const char* const kLongDelayTime[] = {"1/16", "1/8T", "1/8", "1/8 dotted", "1/4", "1/4 dotted", "1/2"};
+static const char* const kLongStrainSrc[] = {"Strain bank", "Captured sound"};
 
 const char* optionLongName(int id, int index) {
     if (id < 0 || id >= kNumParams) return "";
@@ -53,6 +55,7 @@ const char* optionLongName(int id, int index) {
         {kOptVoiceMode, kLongVoiceMode}, {kOptRoute, kLongRoute}, {kOptFilt2Mode, kLongFilt2Mode},
         {kOptModSrc, kLongModSrc}, {kOptModDst, kLongModDst}, {kOptArpMode, kLongArpMode},
         {kOptArpRate, kLongArpRate}, {kOptDelayTime, kLongDelayTime}, {kOptLfoDiv, kLongLfoDiv},
+        {kOptStrainSrc, kLongStrainSrc},
     };
     for (const auto& m : kMap)
         if (m.shortNames == p.options) return m.longNames[index];
