@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The Pathogen manual. Build the PDF with scripts/build-manual.sh; {{VERSION}} comes from VERSION. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pathogen {{VERSION}} Owner’s Manual</title>
+<meta name="author" content="Dino Paškvan">
+<meta name="description" content="The owner’s manual for Pathogen, a virtual analog synth for your DAW and the Ableton Move.">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+    <div class="brand">
+        <svg viewBox="0 0 1024 1024" aria-hidden="true"><use href="#mark"/></svg>
+        <div><b>Dino Paškvan</b><span>Owner’s manual · paskvan.eu</span></div>
+    </div>
+    <span class="stripes"></span>
+    <div class="jcard">
+        <div class="jcard__body">
+            <div>
+                <p class="eyebrow">Owner’s manual · Version {{VERSION}}</p>
+                <h1 class="title">Pathogen</h1>
+                <p class="subtitle">A virtual analog synth for your DAW and the Ableton Move.</p>
+            </div>
+            <img class="jcard__icon" src="../plugin/icons/svg/macos-full.svg" alt="">
+        </div>
+        <dl class="meta">
+            <dt>Version</dt><dd>{{VERSION}}</dd>
+            <dt>Formats</dt><dd>Audio Unit, VST3, standalone app, Schwung module</dd>
+            <dt>Platforms</dt><dd>macOS 11 or later, Windows 10 or later (64-bit), Ableton Move</dd>
+            <dt>Price</dt><dd>Free</dd>
+            <dt>Source</dt><dd>github.com/dpskvn/pathogen</dd>
+        </dl>
+    </div>
+    <div class="deck">
+        <div class="deck__top">
+            <span class="deck__caption">Side A · 48 strains · 16 voices</span>
+            <span class="keys"><span class="chip y">Infect</span><span class="chip">Mutate</span><span class="chip">Play</span></span>
+        </div>
+        <div class="well"><img src="img/panel.png" alt="The Pathogen plugin window"></div>
+    </div>
+</section>
+
+<!-- ============ CONTENTS ============ -->
+<section class="contents">
+    <div class="jcard">
+        <span class="stripes"></span>
+        <div class="jcard__head"><h2>Contents</h2><span class="eyebrow">Pathogen {{VERSION}}</span></div>
+        <p class="side">Side A · Getting started</p>
+        <ol class="tracks">
+            <li><a href="#welcome"><span class="n">01</span><span class="t"><b>Welcome</b><span>What Pathogen is, and where it runs</span></span><span class="p" data-page="welcome"></span></a></li>
+            <li><a href="#install"><span class="n">02</span><span class="t"><b>Installing</b><span>Mac, Windows and the Move</span></span><span class="p" data-page="install"></span></a></li>
+            <li><a href="#panel"><span class="n">03</span><span class="t"><b>The panel</b><span>Finding your way, and how the controls respond</span></span><span class="p" data-page="panel"></span></a></li>
+            <li><a href="#first"><span class="n">04</span><span class="t"><b>Five minutes in</b><span>Presets, Infect, Mutate and saving a sound</span></span><span class="p" data-page="first"></span></a></li>
+        </ol>
+        <p class="side">Side B · The synth</p>
+        <ol class="tracks">
+            <li><a href="#flow"><span class="n">05</span><span class="t"><b>Signal flow</b><span>From the oscillators to the output</span></span><span class="p" data-page="flow"></span></a></li>
+            <li><a href="#osc"><span class="n">06</span><span class="t"><b>Oscillators and mixer</b><span>Morphing waves, sync, FM, sub, noise and saturation</span></span><span class="p" data-page="osc"></span></a></li>
+            <li><a href="#filters"><span class="n">07</span><span class="t"><b>Filters</b><span>Two filters and four ways to route them</span></span><span class="p" data-page="filters"></span></a></li>
+            <li><a href="#env"><span class="n">08</span><span class="t"><b>Envelopes</b><span>Filter and amp ADSR</span></span><span class="p" data-page="env"></span></a></li>
+            <li><a href="#lfo"><span class="n">09</span><span class="t"><b>LFOs</b><span>Free, key or beat sync</span></span><span class="p" data-page="lfo"></span></a></li>
+            <li><a href="#matrix"><span class="n">10</span><span class="t"><b>Mod matrix</b><span>Three slots, nine sources, fifteen destinations</span></span><span class="p" data-page="matrix"></span></a></li>
+            <li><a href="#voices"><span class="n">11</span><span class="t"><b>Voices</b><span>Poly, mono, legato, unison, glide</span></span><span class="p" data-page="voices"></span></a></li>
+            <li><a href="#arp"><span class="n">12</span><span class="t"><b>Arpeggiator</b><span>Tempo-synced, with swing and hold</span></span><span class="p" data-page="arp"></span></a></li>
+            <li><a href="#fx"><span class="n">13</span><span class="t"><b>Effects</b><span>Chorus and ping-pong delay</span></span><span class="p" data-page="fx"></span></a></li>
+            <li><a href="#infect"><span class="n">14</span><span class="t"><b>Infect and Mutate</b><span>Strains, captured sounds and random evolution</span></span><span class="p" data-page="infect"></span></a></li>
+            <li><a href="#presets"><span class="n">15</span><span class="t"><b>Presets</b><span>The 48 factory sounds, and your own</span></span><span class="p" data-page="presets"></span></a></li>
+            <li><a href="#move"><span class="n">16</span><span class="t"><b>On the Move</b><span>Knob pages, help, My Presets and the remote UI</span></span><span class="p" data-page="move"></span></a></li>
+        </ol>
+        <p class="side">Liner notes · Reference</p>
+        <ol class="tracks">
+            <li><a href="#params"><span class="n">17</span><span class="t"><b>Parameter reference</b><span>Every control, its range and its default</span></span><span class="p" data-page="params"></span></a></li>
+            <li><a href="#midi"><span class="n">18</span><span class="t"><b>MIDI and automation</b><span>What Pathogen listens to</span></span><span class="p" data-page="midi"></span></a></li>
+            <li><a href="#credits"><span class="n">19</span><span class="t"><b>Credits and licences</b><span>Who made what, and under which terms</span></span><span class="p" data-page="credits"></span></a></li>
+        </ol>
+    </div>
+</section>
+
+<!-- ============ 01 WELCOME ============ -->
+<section class="chapter" id="welcome">
+    <header><span class="num">01</span><h2>Welcome</h2><span class="side-tag">Side A</span></header>
+    <p class="lede">Pathogen is a polyphonic virtual analog synth. It’s the same engine on a Mac, on a Windows PC
+        and on the Ableton Move, so a sound you make on one plays the same on the others.</p>
+    <div class="rich">
+        <p>It’s inspired by the Access Virus A, the German synth that was all over late-90s trance and techno:
+            oscillators that morph from one wave to the next, a fat unison, a filter you keep reaching for, and a
+            mod matrix that makes it easy to get carried away. It isn’t an emulation and doesn’t try to be one.
+            Pathogen takes the attitude and goes its own way, and adds two controls of its own:
+            <span class="chip y">Infect</span>, which blends your sound toward another one, and
+            <span class="chip">Mutate</span>, which nudges it somewhere new.</p>
+        <h3>Where it runs</h3>
+        <ul>
+            <li><strong>On a Mac:</strong> an Audio Unit, a VST3 plugin and a standalone app, for Apple silicon
+                and Intel Macs with macOS 11 or later. 16 voices.</li>
+            <li><strong>On Windows:</strong> a VST3 plugin and a standalone app, for 64-bit Windows 10 or
+                later. 16 voices.</li>
+            <li><strong>On the Ableton Move:</strong> a sound generator module for
+                <a href="https://github.com/charlesvestal/schwung">Schwung</a>, with its controls on the Move’s
+                knobs and a full editor in Schwung’s remote UI. 12 voices.</li>
+        </ul>
+        <h3>About this manual</h3>
+        <p>Side A gets you installed and playing. Side B walks through the synth section by section, in the
+            order the sound travels. The liner notes at the end list every parameter with its range and default,
+            and what Pathogen does with MIDI.</p>
+        <p>Control names are printed like the labels on the panel: <span class="chip">Cutoff</span>,
+            <span class="chip">Reso</span>, <span class="chip">Wave1</span>. On the Move the same controls have
+            the same short names.</p>
+    </div>
+    <figure>
+        <img src="img/header.png" alt="The top of the Pathogen window: logo, preset selector, display and scope">
+        <figcaption>The top of the panel: preset selector, display, scope and voice count</figcaption>
+    </figure>
+</section>
+
+<!-- ============ 02 INSTALLING ============ -->
+<section class="chapter" id="install">
+    <header><span class="num">02</span><h2>Installing</h2></header>
+    <p class="lede">Every release has an installer for each platform and a module for the Move. They’re on the
+        releases page: <strong>github.com/dpskvn/pathogen/releases</strong>.</p>
+    <div class="rich">
+        <h3>Mac</h3>
+        <p>Open <code>Pathogen-{{VERSION}}-macOS.pkg</code>. The installer lets you choose the Audio Unit, the
+            VST3 plugin and the standalone app; leave out what you don’t need. It’s signed and notarized by
+            Apple, so it opens without warnings. The plugins go to the usual places:</p>
+        <ul>
+            <li>Audio Unit: <code>/Library/Audio/Plug-Ins/Components/Pathogen.component</code></li>
+            <li>VST3: <code>/Library/Audio/Plug-Ins/VST3/Pathogen.vst3</code></li>
+            <li>App: <code>/Applications/Pathogen.app</code></li>
+        </ul>
+        <p>Your DAW lists Pathogen under <strong>Dino Paskvan</strong>, as an instrument. Logic Pro and
+            GarageBand use the Audio Unit; most other hosts can use either.</p>
+        <h3>Windows</h3>
+        <p>Run <code>Pathogen-{{VERSION}}-Windows-Setup.exe</code>. It installs the VST3 plugin into
+            <code>C:\Program Files\Common Files\VST3</code> and the standalone app with a Start menu entry. The
+            installer isn’t code-signed yet, so SmartScreen warns you the first time: click
+            <em>More info</em>, then <em>Run anyway</em>. Pathogen’s window uses Microsoft Edge WebView2, which
+            Windows 10 and 11 already include.</p>
+        <h3>Ableton Move</h3>
+        <p>Pathogen runs on the Move through Schwung, which needs to be installed first (version 0.11.5 or
+            later). Then, in Schwung Manager:</p>
+        <ol>
+            <li>Find Pathogen in the module catalog and install it, <em>or</em></li>
+            <li>choose <em>Install Custom Module</em> and paste
+                <code>https://github.com/dpskvn/pathogen</code>, <em>or</em> upload
+                <code>pathogen-module.tar.gz</code> from a release.</li>
+        </ol>
+        <p>Load Pathogen into a track’s sound slot like any other Schwung sound generator. Schwung Manager
+            offers updates when a new release comes out.</p>
+        <div class="note"><span class="caps">Updating</span>Install a new version over the old one. Your
+            presets, your DAW projects and your Move sets keep working: Pathogen stores every value by name, so
+            a newer version still reads what an older one saved.</div>
+    </div>
+</section>
+
+<!-- ============ 03 THE PANEL ============ -->
+<section class="chapter" id="panel">
+    <header><span class="num">03</span><h2>The panel</h2></header>
+    <p class="lede">Everything sits on one panel, with no tabs and no hidden pages. The look is a lab
+        notebook, which fits a synth with a name like this.</p>
+    <figure class="deckframe">
+        <img src="img/panel.png" alt="The whole Pathogen panel">
+        <figcaption>Neon Pluck, infected 44&nbsp;% by Electric Spore. Rings on the knobs show what you hear.</figcaption>
+    </figure>
+    <div class="two">
+        <div class="rich">
+            <h3>Across the top</h3>
+            <ul>
+                <li><strong>Preset selector.</strong> The arrows step through the factory presets; click the
+                    name for the preset menu, with your own presets and Save, Save as, Delete and Show folder.</li>
+                <li><strong>Display.</strong> Shows the preset, or the control under your pointer: its section,
+                    name and value. When Infect is on, it also says what you actually hear.</li>
+                <li><strong>Scope.</strong> The output waveform, and how many voices are playing out of 16.</li>
+            </ul>
+            <h3>The sections</h3>
+            <p>The top row is the sound source and the main filter: Oscillator 1, Oscillator 2, Mixer and
+                Filter 1. Below are Filter 2, the two envelopes and the Infection panel, then the LFOs and the
+                mod matrix, and along the bottom the arpeggiator, effects and global settings. The displays
+                follow the knobs: the oscillator scopes draw the wave, the filter shows its curve and the
+                envelopes their shape.</p>
+        </div>
+        <div class="rich">
+            <h3>Using the controls</h3>
+            <ul>
+                <li><strong>Drag</strong> a knob up or down. Hold <strong>Shift</strong> for fine control.</li>
+                <li><strong>Scroll</strong> over any control to step it.</li>
+                <li><strong>Double-click</strong> a knob to reset it to its default.</li>
+                <li>With a control focused (<strong>Tab</strong> moves between them), the arrow keys step it,
+                    Shift and the arrows or Page Up/Down take bigger steps, and Home and End jump to the ends.</li>
+                <li>Buttons in a row (<span class="chip">LP24</span> <span class="chip">LP12</span> …) pick one
+                    option; drop-down menus open with a click.</li>
+            </ul>
+            <h3>Window size</h3>
+            <p>Drag the corner of the plugin window to resize it, from 1000 to 2400 pixels wide. The panel
+                scales as a whole, so nothing moves around. Every control is also a parameter your DAW can
+                automate.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 04 FIRST SOUNDS ============ -->
+<section class="chapter" id="first">
+    <header><span class="num">04</span><h2>Five minutes in</h2></header>
+    <p class="lede">A short tour that touches everything Pathogen is about. It works the same in a DAW, in the
+        standalone app and on the Move.</p>
+    <div class="rich">
+        <ol>
+            <li><strong>Pick a preset.</strong> Step through the factory presets with the arrows next to the
+                preset name, or click the name to see them all. Try <em>Classic Brass</em> and play a few
+                chords.</li>
+            <li><strong>Shape it.</strong> Turn <span class="chip">Cutoff</span> and
+                <span class="chip">Reso</span>, then <span class="chip">Wave1</span> and
+                <span class="chip">Wave2</span>: they sweep from sine through triangle and saw to pulse. On the
+                Move these are all on the first knob page.</li>
+            <li><strong>Infect it.</strong> In the Infection panel, pick a strain, say <em>Glass Pad</em>, and
+                turn up <span class="chip y">Infect</span>. Your brass drifts toward the pad. Turn it back to 0
+                and you’re exactly where you started: Infect never changes your settings, only what you hear.</li>
+            <li><strong>Mutate it.</strong> Press <span class="chip">Mutate</span> a few times. Each press
+                nudges the sound at random, as far as <span class="chip">Depth</span> allows, and the controls it
+                touched flash. Keep pressing until you like something.</li>
+            <li><strong>Keep it.</strong> Click the preset name and choose <em>Save as</em>, or on the Move use
+                Schwung’s My Presets page. Your preset now shows up in the preset menu and in the strain menu,
+                ready to infect something else.</li>
+        </ol>
+    </div>
+    <div class="sidefig" style="margin-top:6mm">
+        <figure><img src="img/infection.png" alt="The Infection panel"><figcaption>The Infection panel</figcaption></figure>
+        <div class="rich">
+            <h3>What the dish shows</h3>
+            <p>The petri dish is a picture of the infection. Green cells are your sound; as you turn up Infect,
+                purple cells of the strain spread through them. At 100&nbsp;% the dish is fully taken over, and you
+                hear the strain itself.</p>
+            <h3>The display</h3>
+            <p>While Infect is up, the display reads, for example, <em>Infected 44&nbsp;% by Electric Spore</em>, and
+                for the control under your pointer it shows both your value and the one you hear.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 05 SIGNAL FLOW ============ -->
+<section class="chapter" id="flow">
+    <header><span class="num">05</span><h2>Signal flow</h2><span class="side-tag">Side B</span></header>
+    <p class="lede">Each voice has two oscillators, a sub oscillator and noise. They’re mixed, saturated and
+        sent through one or two filters, then the amp envelope sets the level. The chorus and the delay work
+        on the sum of all voices.</p>
+    <figure class="flow">
+        <svg viewBox="0 0 720 300" font-family="Barlow Semi Condensed, sans-serif" font-weight="600" font-size="11" letter-spacing="1.4">
+            <defs>
+                <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ecebe7"/></marker>
+                <marker id="ay" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#f2c230"/></marker>
+            </defs>
+            <g fill="none" stroke="#ecebe7" stroke-width="1.6" marker-end="url(#ar)">
+                <path d="M112 34H168"/><path d="M112 82H168"/><path d="M112 130H168"/><path d="M112 178H168"/>
+                <path d="M250 106H286"/>
+                <path d="M386 106H402V80H420"/>
+                <path d="M402 106V132H420" stroke-dasharray="4 3"/>
+                <path d="M520 132H538V106" stroke-dasharray="4 3" marker-end="none"/>
+                <path d="M520 80H538V106H556"/>
+                <path d="M610 106H628V136"/>
+            </g>
+            <g fill="none" stroke="#ecebe7" stroke-width="1.6">
+                <path d="M168 34V178"/><path d="M168 106H198" marker-end="url(#ar)"/>
+            </g>
+            <!-- sync / FM from osc 1 to osc 2 -->
+            <path d="M58 51V65" fill="none" stroke="#f2c230" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#ay)"/>
+            <text x="66" y="62" fill="#f2c230" font-size="8.5">SYNC · FM</text>
+            <!-- sources -->
+            <g fill="#3a3b3f" stroke="#111112" stroke-width="1"><rect x="10" y="18" width="102" height="32" rx="2"/><rect x="10" y="66" width="102" height="32" rx="2"/><rect x="10" y="114" width="102" height="32" rx="2"/><rect x="10" y="162" width="102" height="32" rx="2"/></g>
+            <g fill="#ecebe7" text-anchor="middle"><text x="61" y="38">OSC 1</text><text x="61" y="86">OSC 2</text><text x="61" y="134">SUB</text><text x="61" y="182">NOISE</text></g>
+            <!-- mixer, sat -->
+            <rect x="198" y="84" width="52" height="44" rx="2" fill="#3a3b3f" stroke="#111112"/><text x="224" y="110" fill="#ecebe7" text-anchor="middle">MIX</text>
+            <rect x="286" y="84" width="100" height="44" rx="2" fill="#3a3b3f" stroke="#111112"/><text x="336" y="110" fill="#ecebe7" text-anchor="middle">SATURATION</text>
+            <!-- filters -->
+            <rect x="420" y="60" width="100" height="40" rx="2" fill="#f2c230" stroke="#b8901a"/><text x="470" y="84" fill="#1a1a1a" text-anchor="middle">FILTER 1</text>
+            <rect x="420" y="112" width="100" height="40" rx="2" fill="#3a3b3f" stroke="#111112" stroke-dasharray="4 3"/><text x="470" y="136" fill="#ecebe7" text-anchor="middle">FILTER 2</text>
+            <text x="470" y="168" fill="#c9c8c2" text-anchor="middle" font-size="8.5">OFF · SER · PAR · SPLT</text>
+            <!-- amp, fx -->
+            <rect x="556" y="84" width="54" height="44" rx="2" fill="#3a3b3f" stroke="#111112"/><text x="583" y="110" fill="#ecebe7" text-anchor="middle">AMP</text>
+            <g fill="#ecebe7" text-anchor="middle"><text x="653" y="94" fill="#c9c8c2" font-size="8.5">ALL VOICES</text></g>
+            <rect x="604" y="136" width="98" height="30" rx="2" fill="#3a3b3f" stroke="#111112"/><text x="653" y="155" fill="#ecebe7" text-anchor="middle">CHORUS</text>
+            <path d="M653 166V180" stroke="#ecebe7" stroke-width="1.6" marker-end="url(#ar)"/>
+            <rect x="604" y="180" width="98" height="30" rx="2" fill="#3a3b3f" stroke="#111112"/><text x="653" y="199" fill="#ecebe7" text-anchor="middle">DELAY</text>
+            <path d="M653 210V226" stroke="#ecebe7" stroke-width="1.6" marker-end="url(#ar)"/>
+            <rect x="604" y="226" width="98" height="30" rx="2" fill="#f2c230" stroke="#b8901a"/><text x="653" y="245" fill="#1a1a1a" text-anchor="middle">OUT · L R</text>
+            <!-- modulation row -->
+            <line x1="10" y1="226" x2="580" y2="226" stroke="#4a4a4e" stroke-width="1"/>
+            <text x="10" y="246" fill="#c9c8c2" font-size="8.5">MODULATION, PER VOICE</text>
+            <g fill="#0b0b0c" stroke="#4a4a4e"><rect x="10" y="256" width="96" height="30" rx="2"/><rect x="114" y="256" width="96" height="30" rx="2"/><rect x="218" y="256" width="86" height="30" rx="2"/><rect x="312" y="256" width="86" height="30" rx="2"/><rect x="406" y="256" width="174" height="30" rx="2"/></g>
+            <g fill="#ecebe7" text-anchor="middle"><text x="58" y="275">FILTER ENV</text><text x="162" y="275">AMP ENV</text><text x="261" y="275">LFO 1</text><text x="355" y="275">LFO 2</text><text x="493" y="275">MOD MATRIX · 3 SLOTS</text></g>
+        </svg>
+        <figcaption>One voice, then the shared effects</figcaption>
+    </figure>
+    <div class="two">
+        <div class="rich">
+            <h3>Per voice</h3>
+            <p>Everything up to the amp is separate for every voice, so each note has its own envelopes, its
+                own LFO phase (unless the LFO is synced to the beat) and its own random value in the mod matrix.
+                Unison voices are full voices too, each with its own detune and position in the stereo field.</p>
+        </div>
+        <div class="rich">
+            <h3>Control rate</h3>
+            <p>To keep the Move’s processor happy, the envelopes, LFOs, mod matrix and filter coefficients are
+                worked out every 16 samples and smoothed in between. The oscillators, filters and effects run at
+                full rate, and the oscillators are band-limited, so high notes stay clean.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 06 OSCILLATORS ============ -->
+<section class="chapter" id="osc">
+    <header><span class="num">06</span><h2>Oscillators and mixer</h2></header>
+    <figure><img src="img/oscillators.png" alt="Oscillator 1, Oscillator 2 and the Mixer"><figcaption>Ring Fever: osc 2 synced to osc 1 and FM’d by it</figcaption></figure>
+    <div class="two">
+        <div class="rich">
+            <h3>The shape knob</h3>
+            <p><span class="chip">Wave1</span> and <span class="chip">Wave2</span> morph continuously between
+                four waves, blending smoothly in between:</p>
+            <table>
+                <tr><td class="d">0</td><td>sine</td></tr>
+                <tr><td class="d">32</td><td>triangle</td></tr>
+                <tr><td class="d">64</td><td>saw (the default)</td></tr>
+                <tr><td class="d">127</td><td>pulse</td></tr>
+            </table>
+            <p><span class="chip">PW</span> sets the pulse width from 50&nbsp;% (square) to 98&nbsp;% (a thin, nasal
+                pulse). It only matters toward the pulse end of the shape knob. LFO 1 and the mod matrix can
+                move it for PWM.</p>
+            <h3>Oscillator 1</h3>
+            <p><span class="chip">Semi</span> transposes it ±24 semitones. Oscillator 1 is the master for sync
+                and FM.</p>
+            <h3>Oscillator 2</h3>
+            <ul>
+                <li><span class="chip">Semi</span>: ±24 semitones, and <span class="chip">Detune</span>: up to
+                    a semitone sharp. The default detune of 20 adds a slight beat against osc 1.</li>
+                <li><span class="chip">FM</span>: osc 1 modulates the frequency of osc 2, from a light
+                    shimmer to metallic clang. Set osc 1 and osc 2 to sine for bells and electric pianos.</li>
+                <li><span class="chip">Sync</span>: hard sync. Osc 2 restarts with every cycle of osc 1;
+                    sweep osc 2’s pitch (with <span class="chip">Semi</span> or the mod matrix) for the classic
+                    sync scream.</li>
+            </ul>
+        </div>
+        <div class="rich">
+            <h3>Mixer</h3>
+            <ul>
+                <li><span class="chip">Bal</span> balances the two oscillators: fully left is osc 1 only, the
+                    middle is both equally, fully right is osc 2 only.</li>
+                <li><span class="chip">Sub</span> adds a sub oscillator an octave below osc 1, and
+                    <span class="chip">Sub wave</span> picks a square or a triangle for it.</li>
+                <li><span class="chip">Noise</span> adds white noise, for breath, wind and percussion.</li>
+                <li><span class="chip">Sat</span> drives the mix into a soft saturation before the filter.
+                    A little warms things up; a lot turns a bass into a growl. The level is compensated, so the
+                    sound gets denser rather than much louder.</li>
+            </ul>
+            <div class="note"><span class="caps">Tip</span>Sync and FM both follow osc 1, so osc 1’s
+                <span class="chip">Semi</span> moves the whole sound while osc 2’s changes the timbre. Leave
+                <span class="chip">Bal</span> toward osc 2 to hear the effect clearly.</div>
+            <h3>Where to find it on the Move</h3>
+            <p>The Osc 1, Osc 2 and Mixer pages hold these controls. The first knob page also has
+                <span class="chip">Wave1</span>, <span class="chip">Wave2</span>,
+                <span class="chip">Detune</span> and <span class="chip">FM</span>, next to the filter and
+                saturation.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 07 FILTERS ============ -->
+<section class="chapter" id="filters">
+    <header><span class="num">07</span><h2>Filters</h2></header>
+    <div class="sidefig">
+        <figure><img src="img/filter1.png" alt="Filter 1"><figcaption>Filter 1</figcaption></figure>
+        <figure><img src="img/filter2.png" alt="Filter 2"><figcaption>Filter 2 in Split, as a highpass (Split Persona)</figcaption></figure>
+    </div>
+    <div class="two">
+        <div class="rich">
+            <h3>Filter 1</h3>
+            <p>The main filter, with four modes: <span class="chip">LP24</span> (a 24 dB/octave lowpass, the
+                fat one), <span class="chip">LP12</span> (12 dB/octave, brighter and more open),
+                <span class="chip">BP</span> bandpass and <span class="chip">HP</span> highpass.</p>
+            <ul>
+                <li><span class="chip">Cutoff</span>: from about 10 Hz to 20 kHz.</li>
+                <li><span class="chip">Reso</span>: resonance. Near the top it rings and whistles.</li>
+                <li><span class="chip">Env</span>: how far the filter envelope moves the cutoff, up to six
+                    octaves either way. Negative values sweep it down.</li>
+                <li><span class="chip">Key</span>: key tracking. At the default of 50&nbsp;% the cutoff rises half
+                    as fast as the notes you play; at 100&nbsp;% it follows them exactly, which keeps the tone even
+                    across the keyboard. Negative values darken high notes.</li>
+                <li><span class="chip">Vel</span>: how much velocity moves the cutoff, up to three octaves
+                    either way. Play harder for a brighter sound.</li>
+            </ul>
+            <p>The display draws the filter’s response, and moves with the envelope and modulation as you
+                play.</p>
+        </div>
+        <div class="rich">
+            <h3>Filter 2 and routing</h3>
+            <p>Filter 2 is a 12 dB filter with its own mode (<span class="chip">LP</span>,
+                <span class="chip">HP</span>, <span class="chip">BP</span>, <span class="chip">Ntch</span>
+                notch) and resonance. Its cutoff follows filter 1, offset by <span class="chip">Cut2</span>
+                (up to about four octaves either way), so one cutoff knob plays both. The
+                <span class="chip">Routing</span> buttons decide what it does:</p>
+            <table>
+                <tr><td class="k">Off</td><td>Filter 1 only. Filter 2 is idle.</td></tr>
+                <tr><td class="k">Ser</td><td>Serial: filter 1 into filter 2. LP into HP makes a bandpass you
+                    can shape; LP into a notch hollows out the sound.</td></tr>
+                <tr><td class="k">Par</td><td>Parallel: the same signal through both, mixed. Two bandpasses
+                    make vowels and formants.</td></tr>
+                <tr><td class="k">Splt</td><td>Split: osc 1, the sub and the noise go through filter 1, osc 2
+                    through filter 2. Each oscillator gets its own tone.</td></tr>
+            </table>
+            <p><span class="chip">F.Bal</span> sets the mix between the two filters in Par and Split.</p>
+            <div class="note"><span class="caps">Try</span>Load <em>Vowel Morph</em> for two parallel
+                bandpasses moving against each other, or <em>Split Persona</em> for a lowpassed saw under a
+                highpassed pulse.</div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 08 ENVELOPES ============ -->
+<section class="chapter" id="env">
+    <header><span class="num">08</span><h2>Envelopes</h2></header>
+    <figure><img src="img/envelopes.png" alt="The filter and amp envelopes"><figcaption>Hollow Pluck: a short filter envelope and a decaying amp</figcaption></figure>
+    <div class="two">
+        <div class="rich">
+            <p>There are two ADSR envelopes, one for the filter and one for the amp, and both restart with every
+                note. <span class="chip">Atk</span>, <span class="chip">Dec</span> and
+                <span class="chip">Rel</span> run from half a millisecond to ten seconds; the knob is
+                exponential, so the short times you need for plucks and drums have plenty of room.</p>
+            <table>
+                <thead><tr><th>Knob</th><th>Time</th></tr></thead>
+                <tr><td class="d">0</td><td>0.5 ms</td></tr>
+                <tr><td class="d">40</td><td>11 ms</td></tr>
+                <tr><td class="d">64</td><td>75 ms</td></tr>
+                <tr><td class="d">85</td><td>0.4 s</td></tr>
+                <tr><td class="d">100</td><td>1.2 s</td></tr>
+                <tr><td class="d">110</td><td>2.6 s</td></tr>
+                <tr><td class="d">127</td><td>10 s</td></tr>
+            </table>
+        </div>
+        <div class="rich">
+            <h3>Filter envelope</h3>
+            <p>Moves the cutoff by the amount set with filter 1’s <span class="chip">Env</span> knob. A fast
+                decay with zero sustain gives the snap of a pluck or an acid bass; a slow attack makes a pad
+                open up as you hold it. It’s also a source in the mod matrix.</p>
+            <h3>Amp envelope</h3>
+            <p>Sets the level of every note. <span class="chip">Vel</span> decides how much velocity matters:
+                0 plays every note at full level, 127 makes soft notes much quieter. With a sustain of 0 the note
+                dies away while you hold it, like a plucked or struck sound.</p>
+            <div class="note"><span class="caps">Tip</span>Pathogen’s drum presets get their thump from the
+                filter envelope: routed to <span class="chip">Ptch</span> in the mod matrix, it drops the pitch
+                quickly at the start of each note.</div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 09 LFOs ============ -->
+<section class="chapter" id="lfo">
+    <header><span class="num">09</span><h2>LFOs</h2></header>
+    <figure><img src="img/lfos.png" alt="LFO 1 and LFO 2"><figcaption>Beat Wobble: LFO 1 locked to eighth notes, moving the cutoff</figcaption></figure>
+    <div class="two">
+        <div class="rich">
+            <p>Two LFOs, each with five waves: <span class="chip">Sin</span>, <span class="chip">Tri</span>,
+                <span class="chip">Saw</span>, <span class="chip">Sqr</span> and
+                <span class="chip">S&amp;H</span> (sample and hold: a new random step every cycle).</p>
+            <h3>Sync</h3>
+            <table>
+                <tr><td class="k">Free</td><td>Runs on its own at <span class="chip">Rate</span>
+                    (0.02 to 40 Hz). Each voice starts at a random point, which keeps chords moving.</td></tr>
+                <tr><td class="k">Key</td><td>Restarts with every note, so each note gets the same movement.
+                    LFO 1’s default.</td></tr>
+                <tr><td class="k">Beat</td><td>Locks to the tempo and the bar: all voices move together, one
+                    cycle per <span class="chip">Division</span>, from 8 bars down to 1/32, with dotted and
+                    triplet values. Rate is greyed out.</td></tr>
+            </table>
+            <p>Beat sync follows the DAW’s transport, or the Move’s sequencer. When the transport is stopped,
+                the LFO keeps running at the tempo.</p>
+        </div>
+        <div class="rich">
+            <h3>LFO 1</h3>
+            <p>Has three routes of its own, always there:</p>
+            <ul>
+                <li><span class="chip">Pitch</span>: vibrato, up to an octave. The knob is curved, so small
+                    settings give a gentle vibrato.</li>
+                <li><span class="chip">Cutoff</span>: up to four octaves either way, for wah and wobble.</li>
+                <li><span class="chip">PW</span>: pulse width modulation for both oscillators.</li>
+            </ul>
+            <h3>LFO 2</h3>
+            <p>Has no fixed routes: it does whatever you give it in the mod matrix. Its sync defaults to Free
+                and its wave to triangle.</p>
+            <div class="note"><span class="caps">Tip</span>For a dubstep-style wobble, set LFO 1 to
+                <span class="chip">Beat</span> at 1/8 or 1/16, push <span class="chip">Cutoff</span> on the LFO,
+                and add resonance and saturation. <em>Beat Wobble</em> starts you there.</div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 10 MOD MATRIX ============ -->
+<section class="chapter" id="matrix">
+    <header><span class="num">10</span><h2>Mod matrix</h2></header>
+    <div class="sidefig">
+        <figure><img src="img/matrix.png" alt="The mod matrix"><figcaption>Pressure Pad: aftertouch, LFO 2 and the mod wheel at work</figcaption></figure>
+        <div class="rich">
+            <p>Three slots, each connecting a <strong>source</strong> to a <strong>destination</strong> with an
+                <strong>amount</strong>. Amounts go both ways: a negative amount turns the source upside down.
+                Slots can share a source or a destination; their amounts add up.</p>
+            <p>Every voice has its own sources, so the envelopes, the key, velocity and the random value are
+                per note. The mod wheel and channel aftertouch are shared by all notes.</p>
+        </div>
+    </div>
+    <div class="two">
+        <div>
+            <table>
+                <thead><tr><th>Source</th><th>What it is</th></tr></thead>
+                <tr><td class="k">LFO1 · LFO2</td><td>The LFOs, from −1 to +1</td></tr>
+                <tr><td class="k">FEnv · AEnv</td><td>The filter and amp envelopes, 0 to 1</td></tr>
+                <tr><td class="k">Velo</td><td>Note velocity</td></tr>
+                <tr><td class="k">Key</td><td>The note: 0 at middle C (note 60), +1 five octaves above
+                    it, −1 five octaves below</td></tr>
+                <tr><td class="k">ModW</td><td>The mod wheel (CC 1)</td></tr>
+                <tr><td class="k">AT</td><td>Aftertouch: per note (polyphonic) or for the channel. On the Move,
+                    pad pressure</td></tr>
+                <tr><td class="k">Rand</td><td>A random value, new for every note</td></tr>
+            </table>
+        </div>
+        <div>
+            <table>
+                <thead><tr><th>Destination</th><th>At full amount</th></tr></thead>
+                <tr><td class="k">Ptch</td><td>Pitch of both oscillators, ±24 semitones (curved)</td></tr>
+                <tr><td class="k">Osc2</td><td>Pitch of osc 2 only, ±24 semitones (curved)</td></tr>
+                <tr><td class="k">Shp1 · Shp2</td><td>Oscillator shape, half the knob’s range</td></tr>
+                <tr><td class="k">PW</td><td>Pulse width of both, ±48&nbsp;%</td></tr>
+                <tr><td class="k">FM</td><td>FM amount, the full range</td></tr>
+                <tr><td class="k">Bal</td><td>Oscillator balance</td></tr>
+                <tr><td class="k">Cut · Cut2</td><td>Cutoff of filter 1 (±5 octaves) or filter 2 (±4)</td></tr>
+                <tr><td class="k">Res</td><td>Resonance of both filters</td></tr>
+                <tr><td class="k">Drv · Nois</td><td>Saturation, noise level</td></tr>
+                <tr><td class="k">Amp</td><td>Level: tremolo, gating, accents</td></tr>
+                <tr><td class="k">Pan</td><td>Position in the stereo field</td></tr>
+                <tr><td class="k">LRt1</td><td>LFO 1’s rate, ±4 octaves</td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="rich" style="margin-top:5mm">
+        <h3>Recipes</h3>
+        <ul>
+            <li><strong>Sync sweep:</strong> FEnv → Osc2, with osc 2 synced (<em>Sync Pluck</em>).</li>
+            <li><strong>FM bell:</strong> AEnv → FM, so the tone softens as the note fades (<em>Glass Bell</em>).</li>
+            <li><strong>Expressive pad:</strong> AT → Cut, ModW → Drv (<em>Pressure Pad</em>).</li>
+            <li><strong>Gated pad:</strong> LFO 2 as a beat-synced square → Amp (<em>Quarantine</em>).</li>
+            <li><strong>Living chords:</strong> Rand → Pan or Rand → Cut, so no two notes sound quite alike.</li>
+            <li><strong>Kick drum:</strong> FEnv → Ptch with a short decay (<em>Viral Kick</em>).</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ============ 11 VOICES ============ -->
+<section class="chapter" id="voices">
+    <header><span class="num">11</span><h2>Voices</h2></header>
+    <figure><img src="img/global.png" alt="The Global section" style="max-width:110mm"><figcaption>Swarm Lead: legato, four-voice unison</figcaption></figure>
+    <div class="two">
+        <div class="rich">
+            <h3>Voice mode</h3>
+            <table>
+                <tr><td class="k">Poly</td><td>Chords. 16 voices in the plugin, 12 on the Move.</td></tr>
+                <tr><td class="k">Mono</td><td>One note at a time; the last note you play wins, and releasing
+                    it goes back to a note you still hold. Envelopes restart on every note.</td></tr>
+                <tr><td class="k">Leg</td><td>Legato: like Mono, but overlapping notes glide without
+                    restarting the envelopes. Play detached to retrigger.</td></tr>
+            </table>
+            <h3>Glide</h3>
+            <p><span class="chip">Glide</span> slides the pitch from one note to the next, from a few
+                milliseconds up to about three seconds. At 0 it’s off. It works in every mode, and is most at
+                home in Mono and Legato.</p>
+        </div>
+        <div class="rich">
+            <h3>Unison</h3>
+            <p><span class="chip">Uni</span> stacks up to four voices on every note, spread in pitch by
+                <span class="chip">UDet</span> (up to 0.6 semitones) and across the stereo field. Each unison
+                voice uses one of the synth’s voices, so four-voice unison leaves room for four notes in the
+                plugin and three on the Move.</p>
+            <h3>The rest</h3>
+            <ul>
+                <li><span class="chip">Bend</span>: the pitch bend range, 0 to 24 semitones (default 2).</li>
+                <li><span class="chip">Spread</span>: how widely notes are spread across the stereo field.</li>
+                <li><span class="chip">Vol</span>: the overall level. The factory presets are balanced
+                    against each other; this is where they differ.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 12 ARP ============ -->
+<section class="chapter" id="arp">
+    <header><span class="num">12</span><h2>Arpeggiator</h2></header>
+    <figure><img src="img/arp-fx.png" alt="The arpeggiator and effects"><figcaption>Contagion Arp: up over two octaves, held, with a dotted delay</figcaption></figure>
+    <div class="two">
+        <div class="rich">
+            <p>Hold a chord and the arpeggiator plays its notes one at a time, in time with your DAW or the Move.</p>
+            <table>
+                <tr><td class="k">Mode</td><td><span class="chip">Off</span>, <span class="chip">Up</span>,
+                    <span class="chip">Down</span>, <span class="chip">UpDn</span> (up then down),
+                    <span class="chip">Rand</span> (random) and <span class="chip">Ord</span> (the order you
+                    played the notes)</td></tr>
+                <tr><td class="k">Rate</td><td>1/4, 1/8, 1/8 triplets, 1/16 (default), 1/16 triplets, 1/32</td></tr>
+                <tr><td class="k">Oct</td><td>Repeat the pattern over 1 to 4 octaves</td></tr>
+                <tr><td class="k">Gate</td><td>How long each note lasts, 5 to 100&nbsp;% of a step</td></tr>
+                <tr><td class="k">Swing</td><td>Delays every second step, up to a heavy 75&nbsp;% shuffle</td></tr>
+                <tr><td class="k">Hold</td><td>Latches the chord: it keeps playing after you let go. Play a
+                    new chord to replace it</td></tr>
+            </table>
+        </div>
+        <div class="rich">
+            <h3>Timing</h3>
+            <p>While the transport runs (your DAW playing, or the Move’s sequencer), the steps sit exactly on
+                the beat grid. When it stops, the arpeggiator runs freely at the current tempo, so you can still
+                play it live.</p>
+            <p>The arpeggiator works with every voice mode. In Poly, notes can overlap when the gate is long
+                and the envelope releases slowly.</p>
+            <div class="note"><span class="caps">Tip</span>Combine the arpeggiator with Rand → Pan or
+                Rand → Cut in the mod matrix to make each step a little different.</div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 13 EFFECTS ============ -->
+<section class="chapter cont" id="fx">
+    <header><span class="num">13</span><h2>Effects</h2></header>
+    <div class="two">
+        <div class="rich">
+            <h3>Chorus</h3>
+            <p>A stereo chorus for width and shimmer. <span class="chip">Chor</span> sets the mix (0 is off),
+                <span class="chip">Rate</span> the speed (0.05 to 5 Hz) and <span class="chip">Depth</span> how
+                far it sweeps. Slow and deep for pads and strings, a touch for leads.</p>
+        </div>
+        <div class="rich">
+            <h3>Delay</h3>
+            <p>A ping-pong delay that bounces between left and right, always in time.
+                <span class="chip">Delay</span> sets the mix (0 is off), <span class="chip">Time</span> the
+                length from 1/16 to 1/2 with dotted and triplet values, and <span class="chip">Fdbk</span> the
+                number of repeats. <span class="chip">Tone</span> darkens the repeats: each one comes back a
+                little duller and slightly saturated, like tape.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 14 INFECT AND MUTATE ============ -->
+<section class="chapter" id="infect">
+    <header><span class="num">14</span><h2>Infect and Mutate</h2></header>
+    <p class="lede">These two are where the name comes from. Infect blends your sound toward another one, the
+        strain. Mutate nudges your sound somewhere new at random.</p>
+    <div class="two">
+        <div class="rich">
+            <h3>Infect</h3>
+            <p><span class="chip y">Infect</span> goes from 0 (your sound) to 100&nbsp;% (the strain). In between,
+                every knob moves part of the way from your setting toward the strain’s. Switches (filter mode,
+                waves, routing and so on) jump over to the strain at 50&nbsp;%.</p>
+            <p>Your own settings never change. Infect only changes what you hear, so turning it back to 0
+                always takes you home, and saving the sound saves your settings plus the Infect amount. The
+                rings around the knobs show where each one really is.</p>
+            <p>Infect leaves a few things alone: the arpeggiator’s mode, rate, octaves and hold, the voice
+                mode, unison, the bend range and the Infection controls themselves.</p>
+            <h3>Choosing a strain</h3>
+            <p>Click the strain name to open the strain menu, or step with its arrows. The strain can be:</p>
+            <ul>
+                <li><strong>Any factory preset</strong> (the strain bank).</li>
+                <li><strong>Your sound</strong>: choose <em>Capture this sound</em> to freeze the sound you
+                    hear right now as the strain.</li>
+                <li><strong>Any of your own presets</strong>, listed under My presets. Picking one captures it
+                    as the strain.</li>
+            </ul>
+            <p>A captured strain stays when you load another preset. That’s the trick: capture a sound, load a
+                completely different one, and Infect morphs between the two. It’s saved with your sound, too.</p>
+        </div>
+        <div class="rich">
+            <figure style="margin-top:0"><img src="img/strain-menu.png" alt="The strain menu"><figcaption>The strain menu: the bank, your sound and your presets</figcaption></figure>
+            <h3>Mutate</h3>
+            <p>Each press of <span class="chip">Mutate</span> changes the sound a little at random, and the
+                controls it touched flash. <span class="chip">Depth</span> sets how far it goes: low values make
+                small variations of the sound you have, high values take it somewhere else entirely. Oscillator 2
+                jumps by musical intervals (fifths, fourths, octaves) rather than random ones.</p>
+            <p>Mutate leaves the volume, the voice mode, unison, glide, the bend range, the arpeggiator, the
+                effects and the Infection controls alone, and it won’t leave you with silence. There’s no undo,
+                so save a sound you like before mutating further.</p>
+        </div>
+    </div>
+    <div class="note" style="margin-top:4mm"><span class="caps">On the Move</span>The Infection page has
+        <span class="chip">Strain</span>, <span class="chip">Infect</span>, <span class="chip">Source</span>
+        (Bank or Capt, for a captured strain), <span class="chip">Capture</span>,
+        <span class="chip">Depth</span> and <span class="chip">Mutate</span>. Capture and Mutate are triggers:
+        click the knob to fire them.</div>
+</section>
+
+<!-- ============ 15 PRESETS ============ -->
+<section class="chapter" id="presets">
+    <header><span class="num">15</span><h2>Presets</h2></header>
+    <p class="lede">48 factory presets, from basses to drums. They’re balanced to play at similar levels, and
+        every one makes a good strain for Infect.</p>
+    <div class="presets">
+        <div class="pcol">
+        <div class="pgroup"><h4>Start here</h4><ol>
+            <li><i>01</i><span><b>Init</b>A plain saw through the filter: a blank page</span></li>
+        </ol></div>
+        <div class="pgroup"><h4>Bass</h4><ol>
+            <li><i>03</i><span><b>Acid Infection</b>Squelchy mono bass with glide</span></li>
+            <li><i>06</i><span><b>Sub Bass</b>Deep and round, with a sub oscillator</span></li>
+            <li><i>10</i><span><b>Wobble Germ</b>Resonant LFO wobble</span></li>
+            <li><i>22</i><span><b>Reese Strain</b>Detuned unison, slowly moving</span></li>
+            <li><i>23</i><span><b>FM Bacillus</b>FM attack over a sub</span></li>
+            <li><i>24</i><span><b>Pulse Bass</b>PWM pulses, an octave apart</span></li>
+            <li><i>25</i><span><b>Rubber Bass</b>Bouncy, gliding, resonant</span></li>
+            <li><i>26</i><span><b>Beat Wobble</b>Wobble locked to 1/8 notes</span></li>
+        </ol></div>
+        <div class="pgroup"><h4>Keys and brass</h4><ol>
+            <li><i>02</i><span><b>Classic Brass</b>Analog brass with a swelling filter</span></li>
+            <li><i>07</i><span><b>Glass Bell</b>FM bell with long repeats</span></li>
+            <li><i>15</i><span><b>Drawbar Organ</b>Sine organ with a little vibrato</span></li>
+            <li><i>27</i><span><b>Electric Spore</b>FM electric piano with auto-pan</span></li>
+            <li><i>28</i><span><b>Clav Fever</b>Funky, velocity-bright pulse clav</span></li>
+            <li><i>29</i><span><b>Host Chords</b>Classic poly synth for chords</span></li>
+        </ol></div>
+        </div>
+        <div class="pcol">
+        <div class="pgroup"><h4>Plucks and stabs</h4><ol>
+            <li><i>08</i><span><b>Hollow Pluck</b>Resonant pluck with delay</span></li>
+            <li><i>09</i><span><b>Mutant Stab</b>Detuned fifths, driven</span></li>
+            <li><i>30</i><span><b>Sync Pluck</b>Sync sweep on every note</span></li>
+            <li><i>31</i><span><b>Kalimba Germ</b>Struck FM tines</span></li>
+            <li><i>32</i><span><b>Neon Pluck</b>Resonant unison with a dotted delay</span></li>
+        </ol></div>
+        <div class="pgroup"><h4>Leads</h4><ol>
+            <li><i>04</i><span><b>Sync Scream</b>Hard-sync lead with vibrato</span></li>
+            <li><i>12</i><span><b>Square Lead</b>Gliding octave squares</span></li>
+            <li><i>17</i><span><b>Swarm Lead</b>Four-voice unison supersaw</span></li>
+            <li><i>33</i><span><b>Fever Lead</b>Unison lead; mod wheel opens it</span></li>
+            <li><i>34</i><span><b>Whistle Virus</b>Breathy sine with vibrato</span></li>
+            <li><i>35</i><span><b>Toxic Lead</b>Driven FM pulse</span></li>
+            <li><i>36</i><span><b>Mutagen Lead</b>Mod wheel and pressure on the filter</span></li>
+        </ol></div>
+        <div class="pgroup"><h4>Drums</h4><ol>
+            <li><i>42</i><span><b>Viral Kick</b>Pitch-dropping kick</span></li>
+            <li><i>43</i><span><b>Snare Cell</b>Noise snare with a body</span></li>
+            <li><i>44</i><span><b>Hat Culture</b>Metallic closed hat</span></li>
+            <li><i>45</i><span><b>Tom Pox</b>Tuned tom with a short echo</span></li>
+        </ol></div>
+        </div>
+        <div class="pcol">
+        <div class="pgroup"><h4>Pads</h4><ol>
+            <li><i>05</i><span><b>Virulent Pad</b>Lush, slow, wide</span></li>
+            <li><i>11</i><span><b>Wind Choir</b>Resonant noise and voices</span></li>
+            <li><i>13</i><span><b>PWM Strings</b>Chorused string ensemble</span></li>
+            <li><i>16</i><span><b>Dark Drone</b>Low, detuned, brooding</span></li>
+            <li><i>21</i><span><b>Pressure Pad</b>Responds to aftertouch and mod wheel</span></li>
+            <li><i>37</i><span><b>Slow Bloom</b>Filter opens slowly as you hold</span></li>
+            <li><i>38</i><span><b>Glass Pad</b>Shimmering FM with long delay</span></li>
+            <li><i>39</i><span><b>Quarantine</b>Pad gated in 1/16s</span></li>
+            <li><i>40</i><span><b>Spore Cloud</b>Resonant noise, scattered per note</span></li>
+            <li><i>41</i><span><b>Incubator</b>Warm unison with moving pulse width</span></li>
+        </ol></div>
+        <div class="pgroup"><h4>Motion and effects</h4><ol>
+            <li><i>14</i><span><b>Ring Fever</b>Sync and FM clang</span></li>
+            <li><i>18</i><span><b>Contagion Arp</b>Held, swung arpeggio</span></li>
+            <li><i>19</i><span><b>Split Persona</b>Two oscillators, two filters</span></li>
+            <li><i>20</i><span><b>Vowel Morph</b>Talking parallel bandpasses</span></li>
+            <li><i>46</i><span><b>Outbreak Riser</b>Five-second rising sweep</span></li>
+            <li><i>47</i><span><b>Siren Germ</b>Slow pitch siren</span></li>
+            <li><i>48</i><span><b>S&amp;H Mutation</b>Random filter steps in 1/16s</span></li>
+        </ol></div>
+        </div>
+    </div>
+    <div class="note"><span class="caps">Drums</span>The drum presets play on any key, and their pitch
+        follows it: play them low for deep drums, high for tight ones.</div>
+</section>
+
+<section class="chapter" id="own">
+    <header><span class="num">15</span><h2>Your own presets</h2></header>
+    <div class="two">
+        <div class="rich">
+            <h3>In the plugin</h3>
+            <p>Click the preset name to open the preset menu. Your presets are listed under the factory ones,
+                with four actions at the bottom:</p>
+            <ul>
+                <li><strong>Save</strong> overwrites your preset with the current sound. On a factory preset it works
+                    like Save as.</li>
+                <li><strong>Save as</strong> asks for a name and saves a new preset.</li>
+                <li><strong>Delete</strong> removes the current preset, after asking.</li>
+                <li><strong>Show folder</strong> opens the preset folder in the Finder or Explorer.</li>
+            </ul>
+            <p>Presets are plain files, one per sound, in</p>
+            <ul>
+                <li><code>~/Library/Audio/Presets/Dino Paskvan/Pathogen</code> on a Mac,</li>
+                <li><code>Documents\Pathogen\Presets</code> on Windows.</li>
+            </ul>
+            <p>Copy them, back them up, share them. A preset holds every setting, the Infect amount and strain,
+                and a captured strain if there is one. Your DAW also saves the whole state, captured strain
+                included, with the project.</p>
+        </div>
+        <figure style="margin-top:0"><img src="img/preset-menu.png" alt="The preset menu"><figcaption>The preset menu: factory presets, your presets and the actions</figcaption></figure>
+    </div>
+    <div class="rich">
+        <h3>On the Move</h3>
+        <p>Schwung saves your sounds on its <strong>My Presets</strong> page, after the last knob page. Move
+            sets also remember the sound in each slot, so you don’t need to save a preset just to keep a set.</p>
+        <h3>Moving sounds between the plugin and the Move</h3>
+        <p>Both use the same file format, so a sound moves either way:</p>
+        <ul>
+            <li><strong>To the Move:</strong> open Schwung Manager’s file page and upload the preset file to
+                <code>/data/UserData/schwung/presets/pathogen/</code>. It shows up under My Presets.</li>
+            <li><strong>To the plugin:</strong> download the file from that folder and put it into the plugin’s
+                preset folder (Show folder takes you there). It appears in the preset menu.</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ============ 16 ON THE MOVE ============ -->
+<section class="chapter" id="move">
+    <header><span class="num">16</span><h2>On the Move</h2></header>
+    <div class="sidefig" style="grid-template-columns: 1fr 44mm">
+        <div class="rich">
+            <p class="lede" style="margin-bottom:0">On the Move, Pathogen’s controls are spread over knob
+                pages. The first page has the eight you’ll reach for most; the rest follow the panel, section by
+                section.</p>
+            <p>Use Schwung’s page navigation to move between pages. Each knob shows its short name, the same
+                as on the plugin’s panel. After the last page comes Schwung’s My Presets page. A short help screen on the device explains the less obvious controls.</p>
+            <h3>Pads, tempo and transport</h3>
+            <p>Pad pressure is aftertouch: it works per pad, so route <span class="chip">AT</span> in the mod
+                matrix to make held notes come alive. The arpeggiator, beat-synced LFOs and the delay follow the
+                Move’s tempo, and lock to its sequencer while it plays, so they stay in time with your clips.</p>
+            <h3>Remote UI</h3>
+            <p>Schwung’s remote UI, at <code>http://move.local:7700/remote-ui</code> in a browser on the same
+                network, shows the full Pathogen panel for the slot it’s loaded in, rearranged into one column to
+                fit a phone. Everything on it changes the sound on the Move directly.</p>
+            <h3>Performance</h3>
+            <p>The Move runs 12 voices. Pathogen is careful with its processor, but four-voice unison, both
+                filters and both effects on a dense chord add up. If you hear crackles, lower
+                <span class="chip">Uni</span> or play fewer notes at once.</p>
+        </div>
+        <figure style="margin-top:0"><img src="img/remote-ui.png" alt="The remote UI on a phone"><figcaption>The remote UI on a phone</figcaption></figure>
+    </div>
+    <table class="pages" style="margin-top:4mm">
+        <thead><tr><th>Page</th><th>Knobs, in order</th></tr></thead>
+        <tbody id="move-pages"></tbody>
+    </table>
+</section>
+
+<!-- ============ 17 REFERENCE ============ -->
+<section class="chapter ref" id="params">
+    <header><span class="num">17</span><h2>Parameter reference</h2><span class="side-tag">Liner notes</span></header>
+    <p class="lede">Every control, in panel order. Values are what the knob shows; the last column says what
+        they mean. On the Move and in your DAW the same names are used.</p>
+    <div id="param-tables"></div>
+</section>
+
+<!-- ============ 18 MIDI ============ -->
+<section class="chapter" id="midi">
+    <header><span class="num">18</span><h2>MIDI and automation</h2></header>
+    <div class="two">
+        <div>
+            <table>
+                <thead><tr><th>Message</th><th>What it does</th></tr></thead>
+                <tr><td class="k">Note on / off</td><td>Plays notes; velocity goes to the amp, the filter and the
+                    matrix</td></tr>
+                <tr><td class="k">Pitch bend</td><td>Bends by up to <span class="chip">Bend</span> semitones</td></tr>
+                <tr><td class="k">CC 1</td><td>Mod wheel, the ModW source</td></tr>
+                <tr><td class="k">CC 64</td><td>Sustain pedal (ignored while the arpeggiator runs)</td></tr>
+                <tr><td class="k">Channel pressure</td><td>Aftertouch for all notes, the AT source</td></tr>
+                <tr><td class="k">Poly pressure</td><td>Aftertouch for one note (keyboards with polyphonic
+                    aftertouch, the Move’s pads)</td></tr>
+                <tr><td class="k">CC 120 · 123</td><td>All sound off, all notes off</td></tr>
+            </table>
+        </div>
+        <div class="rich">
+            <p>Pathogen listens on every MIDI channel.</p>
+            <h3>Automation</h3>
+            <p>Every control on the panel is a plugin parameter, named as in the parameter reference, so your
+                DAW can automate and map it. The factory presets are also the plugin’s programs, for hosts that
+                switch programs by MIDI.</p>
+            <h3>Tempo</h3>
+            <p>The arpeggiator, the beat-synced LFOs and the delay take their tempo from the host. The
+                standalone app has no host tempo and uses 120 BPM.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 19 CREDITS ============ -->
+<section class="chapter cont" id="credits">
+    <header><span class="num">19</span><h2>Credits and licences</h2></header>
+    <div class="two">
+        <div class="rich">
+            <p>Pathogen is made by Dino Paškvan and is free and open source:
+                <strong>github.com/dpskvn/pathogen</strong>. Bug reports and ideas are welcome there.</p>
+            <ul>
+                <li>The synth engine, the Move module and the user interface are under the MIT licence.</li>
+                <li>The plugin (AU, VST3, standalone) is built with JUCE under the GNU AGPL v3, so the plugin
+                    as a whole is AGPL v3.</li>
+                <li>The fonts (Fira Sans, Anton, Anonymous Pro in the plugin; Barlow in this manual) are under
+                    the SIL Open Font License.</li>
+            </ul>
+        </div>
+        <div class="rich">
+            <p>On the Move, Pathogen runs inside <strong>Schwung</strong> by Charles Vestal.</p>
+            <p class="small" style="font-size:8.4pt;color:var(--sub)">Access Virus is a trademark of Access
+                Music Electronics GmbH. Ableton and Move are trademarks of Ableton AG. Audio Unit is a trademark
+                of Apple Inc.; VST is a trademark of Steinberg Media Technologies GmbH. Pathogen is not affiliated
+                with any of them.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ BACK ============ -->
+<section class="back">
+    <div class="jcard">
+        <span class="stripes"></span>
+        <div class="jcard__body">
+            <p class="eyebrow">Pathogen {{VERSION}} · Owner’s manual</p>
+            <p class="title" style="font-size:34pt;margin-top:2mm">Stay infected.</p>
+            <p class="subtitle" style="font-size:11pt">github.com/dpskvn/pathogen · paskvan.eu</p>
+        </div>
+    </div>
+    <p class="small">© Dino Paškvan. This manual is part of Pathogen and is published under the MIT licence.</p>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 1024 1024"><image href="../plugin/icons/svg/windows-small.svg" width="1024" height="1024"/></symbol>
+</svg>
+<script src="../plugin/ui/parameters.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

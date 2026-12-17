@@ -123,6 +123,13 @@ cmake -S . -B build/native -G Ninja -DPATHOGEN_BUILD_PLUGIN=OFF && cmake --build
 Windows builds need the `Microsoft.Web.WebView2` NuGet package (for the plugin's web UI); point
 `-DJUCE_WEBVIEW2_PACKAGE_LOCATION=` at the folder holding it, as the CI does.
 
+## Manual
+
+The owner's manual lives in `manual/` (HTML and CSS). `scripts/build-manual.sh` prints it to
+`dist/Pathogen-<version>-Manual.pdf` with headless Chrome; `--capture` first retakes its pictures
+of the UI. Update it when controls or presets change: its parameter reference and Move page table
+come from `plugin/ui/parameters.js`, the rest is written by hand.
+
 ## Install
 
 Installers for macOS (AU, VST3, Standalone; signed and notarized) and Windows (VST3,

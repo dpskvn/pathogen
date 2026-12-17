@@ -20,6 +20,7 @@ core/       engine. Real-time contract: after prepare(), no allocation, locks, l
 move/       pathogen_move.cpp (Schwung plugin API v2, knob pages), schwung_api.h, module.json, help.json
 plugin/     PluginProcessor/PluginEditor (JUCE; AGPLv3) and ui/ (web UI shared with the Move; MIT)
 tools/      engine_tests, move_harness (Schwung host simulator), bench, ui_data + gen_ui_spec.py
+manual/     the owner's manual (HTML + CSS, printed to PDF by scripts/build-manual.sh; MIT)
 scripts/    build-move.sh, install-move.sh, bench-move.sh, gen-ui-data.sh, package-mac.sh,
             installer-windows.iss, check-version.sh, release.sh
 VERSION     the version, and the only place it is written by hand
@@ -40,6 +41,7 @@ cmake -S . -B build/plugin && cmake --build build/plugin --target Pathogen_AU Pa
 auval -v aumu Ptgn Dpsk         # after copying the .component to ~/Library/Audio/Plug-Ins/Components
 PATHOGEN_UI_SELFTEST=1 build/plugin/plugin/Pathogen_artefacts/Release/Standalone/Pathogen.app/Contents/MacOS/Pathogen
 
+./scripts/build-manual.sh       # dist/Pathogen-<version>-Manual.pdf (Chrome); --capture retakes the UI pictures
 ./scripts/build-move.sh         # aarch64 cross build in Docker/Podman (this Mac has podman) -> dist/
 ./scripts/install-move.sh       # needs the Move on the network (move.local); ask the user to power it on
 ```
