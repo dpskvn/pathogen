@@ -373,6 +373,80 @@ PRESET(kSampleHold){
     {AEnvSustain, 120}, {AEnvRelease, 50}, {PanSpread, 80}, {Volume, 92},
 };
 
+// ---- spectral waves (0.9): one per family, each moving Shape a different way ----
+
+PRESET(kFormantChoir){ // Formant: LFO 2 breathes between vowel and saw
+    {ChorusMix, 60}, {DelayMix, 30}, {DelayTime, 6}, {DelayFeedback, 60}, {DelayTone, 55},
+    {Osc1Wave, 6}, {Osc2Wave, 7}, {Osc1Shape, 0}, {Osc2Shape, 10}, {Osc2Detune, 45},
+    {Unison, 2}, {UnisonDetune, 35}, {NoiseLevel, 15},
+    {Lfo2Rate, 30}, {Mod1Src, kSrcLfo2}, {Mod1Dst, kDstShape1}, {Mod1Amt, 20},
+    {Mod2Src, kSrcRandom}, {Mod2Dst, kDstShape2}, {Mod2Amt, 15},
+    {Cutoff, 88}, {Resonance, 10}, {FilterEnvAmt, 0},
+    {AEnvAttack, 85}, {AEnvSustain, 120}, {AEnvRelease, 100}, {PanSpread, 127}, {Volume, 100},
+};
+
+PRESET(kTonewheelFever){ // Organ: mod wheel pulls in the bright registration
+    {ChorusMix, 45}, {ChorusRate, 70}, {ChorusDepth, 50},
+    {Osc1Wave, 9}, {Osc2Wave, 12}, {Osc1Shape, 0}, {Osc2Shape, 0}, {Osc2Semi, 12}, {Osc2Detune, 5},
+    {OscBalance, -30}, {Mod1Src, kSrcModWheel}, {Mod1Dst, kDstBalance}, {Mod1Amt, 50},
+    {Cutoff, 127}, {Resonance, 0}, {FilterEnvAmt, 0}, {Drive, 25},
+    {AEnvAttack, 5}, {AEnvDecay, 0}, {AEnvSustain, 127}, {AEnvRelease, 18}, {VelAmp, 0},
+    {LfoPitch, 5}, {LfoRate, 90}, {Volume, 90},
+};
+
+PRESET(kCrystalColony){ // Sparse: harder hits turn the glass toward saw
+    {DelayMix, 40}, {DelayTime, 5}, {DelayFeedback, 55},
+    {Osc1Wave, 15}, {Osc2Wave, 16}, {Osc1Shape, 0}, {Osc2Shape, 0}, {Osc2Semi, 12}, {Osc2Detune, 10},
+    {Osc2Fm, 10}, {Mod1Src, kSrcVelocity}, {Mod1Dst, kDstShape1}, {Mod1Amt, 24},
+    {Cutoff, 112}, {Resonance, 0}, {FilterEnvAmt, 15}, {FEnvDecay, 70}, {FEnvSustain, 0}, {KeyTrack, 40},
+    {AEnvDecay, 100}, {AEnvSustain, 0}, {AEnvRelease, 95}, {VelAmp, 90}, {PanSpread, 90}, {Volume, 112},
+};
+
+PRESET(kCombCrawler){ // Comb: the filter envelope opens the comb into a saw
+    {VoiceMode, kMono}, {Glide, 15}, {Osc1Wave, 17}, {Osc1Shape, 0}, {OscBalance, -64}, {SubLevel, 70},
+    {Mod1Src, kSrcFEnv}, {Mod1Dst, kDstShape1}, {Mod1Amt, 40},
+    {Cutoff, 48}, {Resonance, 45}, {FilterEnvAmt, 38}, {FEnvDecay, 58}, {FEnvSustain, 10},
+    {AEnvSustain, 115}, {AEnvRelease, 25}, {Drive, 45}, {Volume, 112},
+};
+
+PRESET(kHarmonicTide){ // Peak: LFO 2 rolls the boosted harmonic in and out
+    {ChorusMix, 25}, {DelayMix, 30}, {DelayTime, 4}, {DelayFeedback, 45},
+    {VoiceMode, kLegato}, {Glide, 20},
+    {Osc1Wave, 23}, {Osc2Wave, 24}, {Osc1Shape, 30}, {Osc2Shape, 30}, {Osc2Detune, 35},
+    {Lfo2Rate, 35}, {Mod1Src, kSrcLfo2}, {Mod1Dst, kDstShape1}, {Mod1Amt, 30},
+    {Mod2Src, kSrcLfo2}, {Mod2Dst, kDstShape2}, {Mod2Amt, -30},
+    {Cutoff, 100}, {Resonance, 20}, {FilterEnvAmt, 10}, {LfoPitch, 8}, {LfoRate, 80},
+    {AEnvSustain, 120}, {AEnvRelease, 60}, {Volume, 104},
+};
+
+PRESET(kHiveLead){ // Buzz: bright unison; the mod wheel darkens it
+    {DelayMix, 30}, {DelayTime, 2}, {DelayFeedback, 40},
+    {VoiceMode, kLegato}, {Glide, 18}, {Unison, 3}, {UnisonDetune, 45},
+    {Osc1Wave, 25}, {Osc2Wave, 26}, {Osc1Shape, 0}, {Osc2Shape, 0}, {Osc2Semi, 12}, {Osc2Detune, 30},
+    {Mod1Src, kSrcModWheel}, {Mod1Dst, kDstCutoff}, {Mod1Amt, -25},
+    {Cutoff, 92}, {Resonance, 25}, {FilterEnvAmt, 20}, {Drive, 50},
+    {AEnvSustain, 120}, {AEnvRelease, 45}, {Volume, 105},
+};
+
+PRESET(kSporeDrift){ // Spore: every note blends its waves differently
+    {ChorusMix, 40}, {DelayMix, 45}, {DelayTime, 6}, {DelayFeedback, 65},
+    {Osc1Wave, 29}, {Osc2Wave, 31}, {Osc1Shape, 8}, {Osc2Shape, 8}, {Osc2Semi, 7}, {Osc2Detune, 30},
+    {Mod1Src, kSrcRandom}, {Mod1Dst, kDstShape1}, {Mod1Amt, 40},
+    {Mod2Src, kSrcRandom}, {Mod2Dst, kDstShape2}, {Mod2Amt, 40},
+    {Mod3Src, kSrcLfo2}, {Mod3Dst, kDstPan}, {Mod3Amt, 40},
+    {Cutoff, 84}, {Resonance, 15}, {FilterEnvAmt, 10}, {FEnvAttack, 90},
+    {AEnvAttack, 90}, {AEnvSustain, 120}, {AEnvRelease, 110}, {PanSpread, 120}, {Volume, 100},
+};
+
+PRESET(kHollowReed){ // Hollow: breathy reed; pressure opens it toward saw
+    {DelayMix, 25}, {DelayTime, 2}, {DelayFeedback, 30},
+    {VoiceMode, kLegato}, {Glide, 10},
+    {Osc1Wave, 2}, {Osc2Wave, 3}, {Osc1Shape, 0}, {Osc2Shape, 0}, {Osc2Semi, 12}, {OscBalance, -30},
+    {NoiseLevel, 25}, {Mod1Src, kSrcAftertouch}, {Mod1Dst, kDstShape1}, {Mod1Amt, 30},
+    {Cutoff, 80}, {Resonance, 15}, {FilterEnvAmt, 25}, {FEnvAttack, 40}, {FEnvDecay, 80}, {FEnvSustain, 60},
+    {AEnvAttack, 35}, {AEnvSustain, 120}, {AEnvRelease, 40}, {LfoPitch, 8}, {LfoRate, 78}, {Volume, 110},
+};
+
 #undef PRESET
 
 } // namespace
@@ -390,6 +464,9 @@ const char* const kOptPresetNames[PATHOGEN_NUM_PRESETS] = {
     "Slow Bloom",   "Glass Pad",     "Quarantine",     "Spore Cloud", "Incubator",
     "Viral Kick",   "Snare Cell",    "Hat Culture",    "Tom Pox",
     "Outbreak Riser", "Siren Germ",  "S&H Mutation",
+    // Added in 0.9 (spectral waves)
+    "Formant Choir", "Tonewheel Fever", "Crystal Colony", "Comb Crawler",
+    "Harmonic Tide", "Hive Lead",     "Spore Drift",    "Hollow Reed",
 };
 
 #define ENTRY(i, var) {kOptPresetNames[i], var, COUNT(var)}
@@ -410,6 +487,9 @@ const Preset kPresets[] = {
     ENTRY(39, kSporeCloud),   ENTRY(40, kIncubator),   ENTRY(41, kViralKick),
     ENTRY(42, kSnareCell),    ENTRY(43, kHatCulture),  ENTRY(44, kTomPox),
     ENTRY(45, kOutbreakRiser), ENTRY(46, kSiren),      ENTRY(47, kSampleHold),
+    ENTRY(48, kFormantChoir), ENTRY(49, kTonewheelFever), ENTRY(50, kCrystalColony),
+    ENTRY(51, kCombCrawler),  ENTRY(52, kHarmonicTide), ENTRY(53, kHiveLead),
+    ENTRY(54, kSporeDrift),   ENTRY(55, kHollowReed),
 };
 #undef ENTRY
 static_assert(sizeof(kPresets) / sizeof(kPresets[0]) == PATHOGEN_NUM_PRESETS, "update PATHOGEN_NUM_PRESETS");

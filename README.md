@@ -24,7 +24,8 @@ scripts/   aarch64 cross build (Docker/Podman), install + benchmark on the Move,
 ## Engine
 
 Per voice: 2 oscillators with a continuous shape morph (sine → triangle → saw → pulse,
-polyBLEP/BLAMP band-limited), PWM, osc 2 detune / semitone / FM from osc 1 / band-limited
+polyBLEP/BLAMP band-limited) or, per oscillator, one of 32 spectral waves morphing into saw and
+pulse (generated additive mip-mapped tables, `core/src/Spectral.cpp`), PWM, osc 2 detune / semitone / FM from osc 1 / band-limited
 hard sync, sub oscillator (square/triangle), noise and saturation.
 
 Two filters: filter 1 is a TPT state-variable filter (LP24 / LP12 / BP / HP); filter 2 is a 12 dB SVF
@@ -77,7 +78,7 @@ parameters, options or presets. To check the UI inside the plugin, run the stand
 
 ### Factory presets
 
-48 presets live in `core/src/Presets.cpp`, each listing only the parameters that differ from
+56 presets live in `core/src/Presets.cpp`, each listing only the parameters that differ from
 the defaults: basses, keys, plucks, leads, pads, drums (play them on any key; pitch follows it)
 and effects. New presets go at the end of the list, as Infect Strain stores a preset's position. On the Move they appear in the Schwung preset browser on the main page; in a DAW
 they are the plugin's programs. `pathogen-bench --presets tour.wav` plays every preset and prints

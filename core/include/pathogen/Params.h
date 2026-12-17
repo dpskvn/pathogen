@@ -15,7 +15,7 @@
 namespace pathogen {
 
 // Number of factory presets (checked against Presets.cpp at compile time).
-#define PATHOGEN_NUM_PRESETS 48
+#define PATHOGEN_NUM_PRESETS 56
 
 enum class ParamKind : uint8_t {
     Continuous, // smoothed numeric value
